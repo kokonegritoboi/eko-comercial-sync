@@ -8,7 +8,14 @@ import { connectRoomTransport } from "@/lib/roomTransport";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
 
 const LEAD_TIME_MS = 2500;
-const DEMO_DURATION_SEC = 45;
+const DEMO_DURATION_SEC = 15;
+
+function formatVcrTime(sec: number): string {
+  const whole = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(whole / 60)).padStart(2, "0");
+  const ss = String(whole % 60).padStart(2, "0");
+  return `00:${mm}:${ss}`;
+}
 
 function TvScreenInner() {
   const searchParams = useSearchParams();
@@ -30,7 +37,7 @@ function TvScreenInner() {
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const [startAtServerMs, setStartAtServerMs] = useState<number | null>(null);
   const [mediaOffsetSec, setMediaOffsetSec] = useState(0);
-  const [demoClockSec, setDemoClockSec] = useState(0);
+  const [displayTimeSec, setDisplayTimeSec] = useState(0);
   const [reactions, setReactions] = useState<Array<{ id: string; emoji: string; senderName: string }>>([]);
 
   useEffect(() => {
@@ -88,7 +95,7 @@ function TvScreenInner() {
   const triggerPause = useCallback(async () => {
     clearScheduledStart();
     const nowServer = getServerNow(clockOffsetMs);
-    let currentOffset = demoClockSec;
+    let currentOffset = displayTimeSec;
     if (videoRef.current && !videoMissing) {
       videoRef.current.pause();
       currentOffset = videoRef.current.currentTime;
@@ -103,7 +110,7 @@ function TvScreenInner() {
       mediaOffsetSec: currentOffset,
       sentAtServerMs: nowServer,
     });
-  }, [clockOffsetMs, demoClockSec, videoMissing]);
+  }, [clockOffsetMs, displayTimeSec, videoMissing]);
 
   const triggerReset = useCallback(async () => {
     clearScheduledStart();
@@ -115,7 +122,7 @@ function TvScreenInner() {
     setStatus("idle");
     setCountdownSec(null);
     setMediaOffsetSec(0);
-    setDemoClockSec(0);
+    setDisplayTimeSec(0);
     setStartAtServerMs(null);
 
     await transportRef.current?.sendCommand({
@@ -133,7 +140,7 @@ function TvScreenInner() {
   useEffect(() => {
     const self: PeerPresence = {
       clientId,
-      name: "Pantalla TV",
+      name: "TV CRT",
       role: "tv",
       ready: true,
       focusActive: true,
@@ -166,7 +173,7 @@ function TvScreenInner() {
           if (cmd.action === "PAUSE") actionsRef.current.triggerPause();
           if (cmd.action === "RESET") actionsRef.current.triggerReset();
         } else if (cmd.type === "REACTION") {
-          setReactions((prev) => [...prev.slice(-5), { id: cmd.id, emoji: cmd.emoji, senderName: cmd.senderName }]);
+          setReactions((prev) => [...prev.slice(-4), { id: cmd.id, emoji: cmd.emoji, senderName: cmd.senderName }]);
           window.setTimeout(() => {
             setReactions((prev) => prev.filter((r) => r.id !== cmd.id));
           }, 2600);
@@ -187,123 +194,161 @@ function TvScreenInner() {
       if (!startAtServerMs) return;
       const nowServer = getServerNow(clockOffsetMs);
       if (status === "countdown") {
-        const remaining = Math.max(0, (startAtServerMs - nowServer) / 1000);
-        setCountdownSec(Number(remaining.toFixed(1)));
+        setCountdownSec(Math.max(0, (startAtServerMs - nowServer) / 1000));
       } else if (status === "playing") {
-        const elapsed = Math.max(0, (nowServer - startAtServerMs) / 1000) + mediaOffsetSec;
-        setDemoClockSec(Math.min(DEMO_DURATION_SEC, elapsed));
+        if (videoRef.current && !videoMissing) {
+          setDisplayTimeSec(videoRef.current.currentTime);
+        } else {
+          const elapsed = Math.max(0, (nowServer - startAtServerMs) / 1000) + mediaOffsetSec;
+          setDisplayTimeSec(Math.min(DEMO_DURATION_SEC, elapsed));
+        }
       }
     }, 60);
     return () => window.clearInterval(interval);
-  }, [status, startAtServerMs, clockOffsetMs, mediaOffsetSec]);
+  }, [status, startAtServerMs, clockOffsetMs, mediaOffsetSec, videoMissing]);
+
+  const showBlueScreen = status === "idle" || status === "countdown" || videoMissing;
 
   return (
-    <main className="shell">
-      <header style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span className="pill">SALA <strong>{roomCode}</strong></span>
-          <span className="pill">Controles conectados: <strong>{phonePeers.length}</strong> ({readyPhones} listos)</span>
-          {unfocusedPhones > 0 && (
-            <span className="pill" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>
-              {unfocusedPhones} salieron de la app
-            </span>
-          )}
-          <span className="pill">
-            Red: <strong>{transportMode === "supabase" ? "Supabase Realtime" : "Modo Local"}</strong> · RTT {rttMs} ms
-          </span>
-        </div>
+    <main className="tv-room">
+      <div className="crt-cabinet">
+        {/* Tubo CRT curvo 4:3 */}
+        <div className="crt-bezel-recess">
+          <div className="crt-tube">
+            {showBlueScreen && <div className="vhs-bluescreen" />}
 
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn-primary" onClick={triggerPlay} disabled={status === "playing" || status === "countdown"}>
-            Play sincronizado
-          </button>
-          <button className="btn" onClick={triggerPause} disabled={status !== "playing" && status !== "countdown"}>
-            Pausar
-          </button>
-          <button className="btn" onClick={triggerReset}>Reiniciar</button>
-        </div>
-      </header>
+            {!videoMissing && (
+              <video
+                ref={videoRef}
+                src="/media/comercial-tv.mp4"
+                playsInline
+                preload="auto"
+                onError={() => setVideoMissing(true)}
+                onEnded={() => setStatus("idle")}
+                className="crt-video"
+                style={{ opacity: status === "playing" || status === "paused" ? 1 : 0 }}
+              />
+            )}
 
-      <section style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, flex: 1 }}>
-        <div className="card" style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", minHeight: 420, overflow: "hidden", padding: 0 }}>
-          {!videoMissing ? (
-            <video
-              ref={videoRef}
-              src="/media/comercial-tv.mp4"
-              playsInline
-              preload="auto"
-              onError={() => setVideoMissing(true)}
-              style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}
-            />
-          ) : (
-            <div style={{ textAlign: "center", padding: 32, display: "grid", gap: 12 }}>
-              <span className="pill" style={{ margin: "0 auto" }}>Modo Prueba activo (sin /public/media/comercial-tv.mp4)</span>
-              <h2 style={{ fontSize: "3.2rem", fontVariantNumeric: "tabular-nums" }}>{demoClockSec.toFixed(2)}s</h2>
-              <p className="muted" style={{ maxWidth: 460 }}>
-                {demoClockSec >= 15
-                  ? "DROP ACTIVO — En los audífonos suena el beat fuerte sincronizado."
-                  : "INTRO — Sube tu video en public/media/comercial-tv.mp4 para reemplazar este monitor."}
-              </p>
-            </div>
-          )}
+            {/* Bandas VHS magenta/cyan + estática + scanlines + cristal curvo */}
+            <div className={`vhs-tracking-bars ${showBlueScreen ? "strong" : "subtle"}`} />
+            <div className="crt-noise" />
+            <div className="crt-scanlines" />
+            <div className="crt-glass" />
 
-          {status === "countdown" && countdownSec !== null && (
-            <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.72)", display: "grid", placeItems: "center" }}>
-              <div style={{ textAlign: "center" }}>
-                <p className="muted" style={{ fontSize: "1rem", letterSpacing: 2 }}>SINCRONIZANDO AUDÍFONOS…</p>
-                <div style={{ fontSize: "5rem", fontWeight: 800, color: "var(--accent)" }}>{Math.ceil(countdownSec)}</div>
+            {/* OSD estilo VCR ("PLAY", "CH 03", "SP 00:00:00") */}
+            <div className="vcr-osd">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div className="vcr-text vcr-play-badge">
+                  {status === "idle" && "STOP ■"}
+                  {status === "countdown" && `PLAY ▶ ${Math.ceil(countdownSec ?? 3)}`}
+                  {status === "playing" && "PLAY ▶"}
+                  {status === "paused" && "PAUSE ❚❚"}
+                </div>
+                <div className="vcr-text vcr-meta" style={{ textAlign: "right" }}>
+                  CH 03 · {roomCode}
+                  <br />
+                  AUDIO: {readyPhones} CONECTADOS
+                </div>
+              </div>
+
+              {status === "idle" && (
+                <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.6rem, 3vw, 2.4rem)" }}>
+                  CONECTA TUS AUDÍFONOS CON EL QR
+                  <br />
+                  AUTO TRACKING LISTO
+                </div>
+              )}
+
+              {status === "countdown" && (
+                <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)" }}>
+                  SINCRONIZANDO CINTA VHS…
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+                <div className="vcr-text vcr-meta">
+                  SP {formatVcrTime(displayTimeSec)}
+                  {unfocusedPhones > 0 ? ` · ⚠ ${unfocusedPhones} SIN ENFOQUE` : ""}
+                </div>
+                {reactions.length > 0 && (
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {reactions.map((r) => (
+                      <span key={r.id} className="vcr-text vcr-meta">
+                        {r.emoji} {r.senderName}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          )}
-
-          {reactions.length > 0 && (
-            <div style={{ position: "absolute", bottom: 16, left: 16, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {reactions.map((r) => (
-                <span key={r.id} className="pill" style={{ background: "rgba(15,17,22,0.88)" }}>
-                  {r.emoji} <strong>{r.senderName}</strong>
-                </span>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
 
-        <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
-          <div className="card" style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center" }}>
-            <p style={{ fontWeight: 700 }}>Escanea para conectar audífonos</p>
-            <div style={{ background: "#fff", padding: 12, borderRadius: 12 }}>
-              {controlUrl ? <QRCodeSVG value={controlUrl} size={196} /> : <div style={{ width: 196, height: 196 }} />}
-            </div>
-            <p className="muted" style={{ fontSize: "0.8rem", wordBreak: "break-all" }}>{controlUrl || "Cargando URL…"}</p>
+        {/* Panel físico lateral del televisor (QR + controles + lista) */}
+        <aside className="tv-side-panel">
+          <div className="tv-brand-plate">
+            <span className="tv-logo">EKO-TV</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9da4b8" }}>
+              <span className="power-led" />
+              {transportMode === "supabase" ? "ON AIR" : "LOCAL"}
+            </span>
           </div>
 
-          <div className="card" style={{ display: "grid", gap: 10 }}>
-            <p style={{ fontWeight: 700, fontSize: "0.95rem" }}>Teléfonos en sala ({phonePeers.length})</p>
-            {phonePeers.length === 0 ? (
-              <p className="muted" style={{ fontSize: "0.85rem" }}>
-                Aún no hay teléfonos conectados. Escanea el QR o abre /control en otra pestaña.
-              </p>
-            ) : (
-              <ul style={{ listStyle: "none", display: "grid", gap: 8 }}>
-                {phonePeers.map((p) => (
-                  <li key={p.clientId} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", padding: "8px 10px", borderRadius: 10, background: "var(--surface-2)" }}>
-                    <span>{p.name}</span>
-                    <span style={{ color: !p.focusActive ? "var(--danger)" : p.ready ? "var(--accent)" : "var(--muted)" }}>
-                      {!p.focusActive ? "Salió" : p.ready ? "Listo" : "Cargando"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div style={{ display: "grid", justifyItems: "center", gap: 8, textAlign: "center" }}>
+            <div style={{ background: "#fff", padding: 10, borderRadius: 10, border: "3px solid #090a0d" }}>
+              {controlUrl ? <QRCodeSVG value={controlUrl} size={168} /> : <div style={{ width: 168, height: 168 }} />}
+            </div>
+            <span style={{ fontSize: "0.72rem", color: "#9da4b8" }}>
+              ESCANEA PARA USAR TU TELÉFONO COMO CONTROL + AUDÍFONOS
+            </span>
           </div>
+
+          <div style={{ display: "grid", gap: 8 }}>
+            <button className="tv-hw-btn primary" onClick={triggerPlay} disabled={status === "playing" || status === "countdown"}>
+              ▶ PLAY SINCRONIZADO
+            </button>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <button className="tv-hw-btn" onClick={triggerPause} disabled={status !== "playing" && status !== "countdown"}>
+                ❚❚ PAUSE
+              </button>
+              <button className="tv-hw-btn" onClick={triggerReset}>
+                ■ STOP
+              </button>
+            </div>
+          </div>
+
+          <div style={{ fontSize: "0.74rem", color: "#a5acc0", display: "grid", gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>CONTROLES ({phonePeers.length})</span>
+              <span>RTT {rttMs}ms</span>
+            </div>
+            <div style={{ maxHeight: 84, overflowY: "auto", display: "grid", gap: 4 }}>
+              {phonePeers.length === 0 ? (
+                <span style={{ opacity: 0.65 }}>Esperando señal de controles…</span>
+              ) : (
+                phonePeers.map((p) => (
+                  <div key={p.clientId} style={{ display: "flex", justifyContent: "space-between", background: "#0d0e13", padding: "4px 8px", borderRadius: 6 }}>
+                    <span>{p.name}</span>
+                    <span style={{ color: !p.focusActive ? "#ff4d4d" : "#69ff87" }}>
+                      {!p.focusActive ? "OUT" : p.ready ? "SYNC" : "..."}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="tv-speaker-grille" />
         </aside>
-      </section>
+      </div>
     </main>
   );
 }
 
 export default function TvPage() {
   return (
-    <Suspense fallback={<main className="shell"><div className="card">Cargando pantalla TV…</div></main>}>
+    <Suspense fallback={<main className="tv-room"><div className="vcr-text vcr-meta">ENCENDIENDO TV CRT…</div></main>}>
       <TvScreenInner />
     </Suspense>
   );

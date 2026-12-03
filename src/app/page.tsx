@@ -9,35 +9,54 @@ export default function HomePage() {
   const normalizedRoom = (room.trim() || "EKO-LIVE").toUpperCase();
 
   return (
-    <main className="shell" style={{ justifyContent: "center", maxWidth: 560 }}>
-      <div className="card" style={{ display: "grid", gap: 18 }}>
-        <div>
-          <span className="pill">EKO · Comercial en vivo</span>
-          <h1 style={{ fontSize: "1.8rem", marginTop: 12 }}>TV + Teléfonos como Controles</h1>
-          <p className="muted" style={{ marginTop: 6, lineHeight: 1.5 }}>
-            Abre <strong>TV</strong> en la laptop conectada al proyector y escanea el QR desde los teléfonos para
-            escuchar la pista sincronizada con audífonos.
-          </p>
-        </div>
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontSize: "0.9rem", color: "var(--muted)" }}>Código de sala</span>
-          <input className="input" value={room} onChange={(e) => setRoom(e.target.value)} placeholder="EKO-LIVE" />
-        </label>
-        <div style={{ display: "grid", gap: 10 }}>
-          <button
-            className="btn btn-primary"
-            style={{ padding: "16px 20px", fontSize: "1rem" }}
-            onClick={() => router.push(`/tv?room=${encodeURIComponent(normalizedRoom)}`)}
-          >
-            Abrir como Pantalla / TV
-          </button>
-          <button
-            className="btn"
-            style={{ padding: "16px 20px", fontSize: "1rem" }}
-            onClick={() => router.push(`/control?room=${encodeURIComponent(normalizedRoom)}`)}
-          >
-            Abrir como Control / Teléfono
-          </button>
+    <main className="tv-room">
+      <div className="crt-cabinet" style={{ maxWidth: 680, gridTemplateColumns: "1fr" }}>
+        <div className="crt-bezel-recess">
+          <div className="crt-tube" style={{ aspectRatio: "16 / 10" }}>
+            <div className="vhs-bluescreen" />
+            <div className="vhs-tracking-bars strong" />
+            <div className="crt-noise" />
+            <div className="crt-scanlines" />
+            <div className="crt-glass" />
+
+            <div className="vcr-osd" style={{ pointerEvents: "auto", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div className="vcr-text vcr-play-badge">EKO VHS</div>
+                <div className="vcr-text vcr-meta" style={{ textAlign: "right" }}>
+                  CH 03
+                  <br />
+                  SP SYNC
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gap: 12, maxWidth: 420 }}>
+                <label style={{ display: "grid", gap: 4 }}>
+                  <span className="vcr-text vcr-meta">CANAL / SALA</span>
+                  <input
+                    className="r-input"
+                    value={room}
+                    onChange={(e) => setRoom(e.target.value)}
+                    placeholder="EKO-LIVE"
+                  />
+                </label>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <button
+                    className="tv-hw-btn primary"
+                    onClick={() => router.push(`/tv?room=${encodeURIComponent(normalizedRoom)}`)}
+                  >
+                    ▶ ENCENDER TV
+                  </button>
+                  <button
+                    className="tv-hw-btn"
+                    onClick={() => router.push(`/control?room=${encodeURIComponent(normalizedRoom)}`)}
+                  >
+                    CONTROL REMOTO
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </main>
