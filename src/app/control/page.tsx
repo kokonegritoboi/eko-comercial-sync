@@ -2,44 +2,68 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  calibrateClock,
-  createDemoBeatBuffer,
-  getAudioOutputLatencySec,
-  getServerNow,
-} from "@/lib/syncClock";
+import { calibrateClock, createDemoBeatBuffer, getServerNow } from "@/lib/syncClock";
 import { connectRoomTransport } from "@/lib/roomTransport";
 import { checkExistingRoomMedia } from "@/lib/mediaStorage";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
+
+const DEFAULT_EMOJIS = ["💩", "😐", "😂", "🤩", "🔥"];
+const QUICK_PICKER_EMOJIS = [
+  "💩", "🤮", "🤡", "😐", "👀",
+  "😂", "😭", "💀", "🤯", "🥶",
+  "🎧", "🕺", "👏", "❤️", "🔥",
+  "🤩", "😈", "👑", "⚡", "🫶",
+];
 
 function ControlPhoneInner() {
   const searchParams = useSearchParams();
   const roomCode = (searchParams.get("room") || "EKO-LIVE").toUpperCase();
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const bufferRef = useRef<AudioBuffer | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
+  // Audio HTML nativo (funciona en iOS incluso en modo silencio y soporta MP3/M4A/WAV al 100%)
+  const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Fallback Web Audio solo para el beat demo si no se ha subido audio real
+  const demoCtxRef = useRef<AudioContext | null>(null);
+  const demoBufRef = useRef<AudioBuffer | null>(null);
+  const demoSrcRef = useRef<AudioBufferSourceNode | null>(null);
+  const startTimerRef = useRef<number | null>(null);
   const transportRef = useRef<ReturnType<typeof connectRoomTransport> | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
   const [clientId] = useState(() => `phone-${Math.random().toString(36).slice(2, 8)}`);
-  const [name, setName] = useState(() => `CH-${Math.floor(10 + Math.random() * 89)}`);
-  const [connected, setConnected] = useState(false);
-  const [loadingAudio, setLoadingAudio] = useState(false);
-  const [usingDemoAudio, setUsingDemoAudio] = useState(false);
+  const [name] = useState(() => `CH-${Math.floor(10 + Math.random() * 89)}`);
   const [transportMode, setTransportMode] = useState<"supabase" | "local-fallback">("local-fallback");
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [needsTapToPlay, setNeedsTapToPlay] = useState(false);
   const [irBlink, setIrBlink] = useState(false);
   const [lastActionMsg, setLastActionMsg] = useState<string>("");
 
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [rttMs, setRttMs] = useState(0);
-  const [btLatencyMs, setBtLatencyMs] = useState(0);
-  const [manualNudgeMs, setManualNudgeMs] = useState(0);
   const [focusActive, setFocusActive] = useState(true);
   const [playbackState, setPlaybackState] = useState<"waiting" | "scheduled" | "playing" | "paused" | "focus-paused">("waiting");
 
+  // Reacciones personalizables (de caca a fuego; mantener presionado para cambiar emoji)
+  const [emojis, setEmojis] = useState<string[]>(DEFAULT_EMOJIS);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [customEmojiInput, setCustomEmojiInput] = useState("");
+
   const masterRef = useRef({ isPlaying: false, startAtServerMs: 0, mediaOffsetSec: 0 });
-  const syncSettingsRef = useRef({ clockOffsetMs, manualNudgeMs, focusActive });
-  syncSettingsRef.current = { clockOffsetMs, manualNudgeMs, focusActive };
+  const syncRefs = useRef({ clockOffsetMs, focusActive, audioUrl });
+  syncRefs.current = { clockOffsetMs, focusActive, audioUrl };
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("eko-control-emojis");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === 5) setEmojis(parsed);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const flashIr = (msg?: string) => {
     setIrBlink(true);
@@ -57,166 +81,218 @@ function ControlPhoneInner() {
     window.setTimeout(() => setIrBlink(false), 120);
   };
 
-  const stopAudioSource = useCallback(() => {
-    if (sourceRef.current) {
+  const stopAllAudio = useCallback(() => {
+    if (startTimerRef.current !== null) {
+      window.clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+    if (htmlAudioRef.current) {
+      htmlAudioRef.current.pause();
+    }
+    if (demoSrcRef.current) {
       try {
-        sourceRef.current.stop();
-        sourceRef.current.disconnect();
+        demoSrcRef.current.stop();
+        demoSrcRef.current.disconnect();
       } catch {
         // ignore
       }
-      sourceRef.current = null;
+      demoSrcRef.current = null;
     }
   }, []);
-
-  const loadAudioBuffer = useCallback(async (ctx: AudioContext, preferredUrl?: string | null) => {
-    const candidates = [preferredUrl, "/media/comercial-audifonos.mp3"].filter(Boolean) as string[];
-    for (const url of candidates) {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 6000);
-      try {
-        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
-        if (!res.ok) continue;
-        const arr = await res.arrayBuffer();
-        bufferRef.current = await ctx.decodeAudioData(arr);
-        setUsingDemoAudio(false);
-        return;
-      } catch {
-        // intentar siguiente candidato
-      } finally {
-        window.clearTimeout(timer);
-      }
-    }
-    bufferRef.current = createDemoBeatBuffer(ctx, 15);
-    setUsingDemoAudio(true);
-  }, []);
-
-  const playTestBeep = () => {
-    flashIr("PROBANDO AUDÍFONOS");
-    const ctx = audioCtxRef.current;
-    if (!ctx) return;
-    ctx.resume().catch(() => {});
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.22, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.26);
-  };
 
   const scheduleSyncedAudio = useCallback(
     (startAtServerMs: number, mediaOffsetSec: number) => {
-      const ctx = audioCtxRef.current;
-      const buffer = bufferRef.current;
-      if (!ctx || !buffer) return;
-
-      stopAudioSource();
-      if (!syncSettingsRef.current.focusActive) {
+      stopAllAudio();
+      if (!syncRefs.current.focusActive) {
         setPlaybackState("focus-paused");
         return;
       }
 
-      ctx.resume().catch(() => {});
-      const nowServer = getServerNow(syncSettingsRef.current.clockOffsetMs);
-      const outputLatencySec = getAudioOutputLatencySec(ctx);
-      setBtLatencyMs(Math.round(outputLatencySec * 1000));
+      const nowServer = getServerNow(syncRefs.current.clockOffsetMs);
+      const delayMs = startAtServerMs - nowServer;
+      const currentAudioUrl = syncRefs.current.audioUrl;
 
-      const nudgeSec = syncSettingsRef.current.manualNudgeMs / 1000;
-      const delaySec = (startAtServerMs - nowServer) / 1000 - outputLatencySec - nudgeSec;
+      const startNow = (offsetSec: number) => {
+        if (!syncRefs.current.focusActive) return;
 
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.connect(ctx.destination);
-      sourceRef.current = source;
-
-      if (delaySec >= 0) {
-        const clampedOffset = Math.max(0, Math.min(buffer.duration - 0.05, mediaOffsetSec));
-        source.start(ctx.currentTime + delaySec, clampedOffset);
-        setPlaybackState("scheduled");
-        window.setTimeout(() => {
-          if (sourceRef.current === source && syncSettingsRef.current.focusActive) {
-            setPlaybackState("playing");
+        // 1) Si hay audio subido (o /media/comercial-audifonos.mp3), reproducir con <audio> nativo al 100%
+        if (currentAudioUrl && htmlAudioRef.current) {
+          const el = htmlAudioRef.current;
+          el.volume = 1;
+          el.muted = false;
+          if (el.src !== currentAudioUrl) {
+            el.src = currentAudioUrl;
+            el.load();
           }
-        }, Math.round(delaySec * 1000));
+          const safeOffset = Number.isFinite(el.duration) && el.duration > 0
+            ? Math.min(Math.max(0, offsetSec), Math.max(0, el.duration - 0.1))
+            : Math.max(0, offsetSec);
+
+          const doPlay = () => {
+            try {
+              el.currentTime = safeOffset;
+            } catch {
+              // ignore seek before metadata
+            }
+            el.play()
+              .then(() => {
+                setAudioUnlocked(true);
+                setNeedsTapToPlay(false);
+                setPlaybackState("playing");
+              })
+              .catch(() => {
+                setNeedsTapToPlay(true);
+                setPlaybackState("paused");
+              });
+          };
+
+          if (el.readyState >= 1) {
+            doPlay();
+          } else {
+            el.onloadedmetadata = () => {
+              el.onloadedmetadata = null;
+              doPlay();
+            };
+            doPlay();
+          }
+          return;
+        }
+
+        // 2) Fallback: beat demo sintetizado si aún no suben audio real
+        try {
+          const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          if (!demoCtxRef.current) demoCtxRef.current = new AudioCtx();
+          const ctx = demoCtxRef.current;
+          ctx.resume().catch(() => {});
+          if (!demoBufRef.current) demoBufRef.current = createDemoBeatBuffer(ctx, 15);
+          const src = ctx.createBufferSource();
+          src.buffer = demoBufRef.current;
+          src.loop = true;
+          src.connect(ctx.destination);
+          src.start(0, Math.max(0, offsetSec) % demoBufRef.current.duration);
+          demoSrcRef.current = src;
+          setPlaybackState("playing");
+          setNeedsTapToPlay(ctx.state === "suspended");
+        } catch {
+          setNeedsTapToPlay(true);
+        }
+      };
+
+      if (delayMs > 15) {
+        setPlaybackState("scheduled");
+        startTimerRef.current = window.setTimeout(() => {
+          startNow(mediaOffsetSec);
+        }, delayMs);
       } else {
-        const elapsedSec = (mediaOffsetSec + Math.abs(delaySec)) % buffer.duration;
-        source.start(0, Math.max(0, elapsedSec));
-        setPlaybackState("playing");
+        const elapsedSec = mediaOffsetSec + Math.abs(delayMs) / 1000;
+        startNow(elapsedSec);
       }
     },
-    [stopAudioSource]
+    [stopAllAudio]
   );
 
-  const handleConnect = async () => {
-    flashIr("CONECTANDO…");
-    setLoadingAudio(true);
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      await ctx.resume();
-      audioCtxRef.current = ctx;
+  // Desbloquea el audio del teléfono con CUALQUIER toque en pantalla y re-sincroniza si la TV ya está tocando
+  const unlockPhoneAudio = useCallback(() => {
+    if (!audioUnlocked) {
+      setAudioUnlocked(true);
+      setNeedsTapToPlay(false);
+      if (htmlAudioRef.current) {
+        const el = htmlAudioRef.current;
+        el.volume = 1;
+        el.muted = false;
+        if (!masterRef.current.isPlaying && el.src) {
+          el.muted = true;
+          el.play()
+            .then(() => {
+              el.pause();
+              el.currentTime = 0;
+              el.muted = false;
+            })
+            .catch(() => {
+              el.muted = false;
+            });
+        }
+      }
+      if (demoCtxRef.current?.state === "suspended") {
+        demoCtxRef.current.resume().catch(() => {});
+      }
+    }
+    if (masterRef.current.isPlaying && (needsTapToPlay || playbackState !== "playing")) {
+      scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
+    }
+  }, [audioUnlocked, needsTapToPlay, playbackState, scheduleSyncedAudio]);
 
-      const [cal, existing] = await Promise.all([calibrateClock(4), checkExistingRoomMedia(roomCode)]);
-      await loadAudioBuffer(ctx, existing.audioUrl);
+  // Conexión, calibración NTP y precarga de audio AUTOMÁTICAS al abrir la página
+  useEffect(() => {
+    let active = true;
 
+    Promise.all([calibrateClock(4), checkExistingRoomMedia(roomCode)]).then(([cal, existing]) => {
+      if (!active) return;
       setClockOffsetMs(cal.offsetMs);
       setRttMs(cal.rttMs);
-      setBtLatencyMs(Math.round(getAudioOutputLatencySec(ctx) * 1000));
-      setConnected(true);
-    } finally {
-      setLoadingAudio(false);
-    }
-  };
+      if (existing.audioUrl) {
+        setAudioUrl(existing.audioUrl);
+        if (htmlAudioRef.current) {
+          htmlAudioRef.current.src = existing.audioUrl;
+          htmlAudioRef.current.load();
+        }
+      }
+    });
 
-  useEffect(() => {
-    if (!connected) return;
     const self: PeerPresence = {
       clientId,
       name,
       role: "control",
       ready: true,
       focusActive: true,
-      latencyMs: rttMs,
+      latencyMs: 0,
       joinedAt: Date.now(),
     };
 
     const transport = connectRoomTransport(roomCode, self, {
       onModeChange: setTransportMode,
       onPeersChange: () => {},
-      onCommand: async (cmd: SyncCommand) => {
+      onCommand: (cmd: SyncCommand) => {
         if (cmd.type === "PLAY_AT") {
-          masterRef.current = { isPlaying: true, startAtServerMs: cmd.startAtServerMs, mediaOffsetSec: cmd.mediaOffsetSec };
+          masterRef.current = {
+            isPlaying: true,
+            startAtServerMs: cmd.startAtServerMs,
+            mediaOffsetSec: cmd.mediaOffsetSec,
+          };
           scheduleSyncedAudio(cmd.startAtServerMs, cmd.mediaOffsetSec);
         } else if (cmd.type === "PAUSE") {
           masterRef.current = { isPlaying: false, startAtServerMs: 0, mediaOffsetSec: cmd.mediaOffsetSec };
-          stopAudioSource();
+          stopAllAudio();
           setPlaybackState("paused");
         } else if (cmd.type === "RESET") {
           masterRef.current = { isPlaying: false, startAtServerMs: 0, mediaOffsetSec: 0 };
-          stopAudioSource();
+          stopAllAudio();
           setPlaybackState("waiting");
-        } else if (cmd.type === "MEDIA_UPDATED" && audioCtxRef.current) {
-          flashIr("NUEVO AUDIO");
-          await loadAudioBuffer(audioCtxRef.current, cmd.audioUrl);
+        } else if (cmd.type === "MEDIA_UPDATED") {
+          setAudioUrl(cmd.audioUrl || null);
+          if (cmd.audioUrl && htmlAudioRef.current) {
+            htmlAudioRef.current.src = cmd.audioUrl;
+            htmlAudioRef.current.load();
+          }
+          flashIr("AUDIO LISTO");
         }
       },
     });
 
     transportRef.current = transport;
-    transport.sendCommand({ type: "REQUEST_STATE", requesterId: clientId });
+    window.setTimeout(() => {
+      transport.sendCommand({ type: "REQUEST_STATE", requesterId: clientId });
+    }, 350);
+
     return () => {
-      stopAudioSource();
+      active = false;
+      stopAllAudio();
       transport.disconnect();
     };
-  }, [connected, clientId, name, roomCode, rttMs, scheduleSyncedAudio, stopAudioSource, loadAudioBuffer]);
+  }, [clientId, name, roomCode, scheduleSyncedAudio, stopAllAudio]);
 
+  // Modo Enfoque: pausa si salen de la pestaña y re-sincroniza automático al volver
   useEffect(() => {
-    if (!connected) return;
     const onVisibilityChange = () => {
       const visible = document.visibilityState === "visible";
       setFocusActive(visible);
@@ -231,29 +307,19 @@ function ControlPhoneInner() {
       });
 
       if (!visible) {
-        stopAudioSource();
+        stopAllAudio();
         if (masterRef.current.isPlaying) setPlaybackState("focus-paused");
       } else if (masterRef.current.isPlaying) {
-        audioCtxRef.current?.resume();
         scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
       }
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [connected, clientId, name, rttMs, scheduleSyncedAudio, stopAudioSource]);
-
-  const adjustNudge = (deltaMs: number) => {
-    const next = Math.max(-400, Math.min(400, manualNudgeMs + deltaMs));
-    flashIr(`TRK ${next >= 0 ? `+${next}` : next}MS`);
-    setManualNudgeMs(next);
-    syncSettingsRef.current.manualNudgeMs = next;
-    if (masterRef.current.isPlaying) {
-      scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
-    }
-  };
+  }, [clientId, name, rttMs, scheduleSyncedAudio, stopAllAudio]);
 
   const sendReaction = (emoji: string) => {
+    unlockPhoneAudio();
     flashIr(`ENVIADO ${emoji}`);
     transportRef.current?.sendCommand({
       type: "REACTION",
@@ -263,12 +329,66 @@ function ControlPhoneInner() {
     });
   };
 
+  const handleEmojiPointerDown = (idx: number) => {
+    longPressTriggeredRef.current = false;
+    if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      setEditingIndex(idx);
+      setCustomEmojiInput(emojis[idx]);
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        try {
+          navigator.vibrate(35);
+        } catch {
+          // ignore
+        }
+      }
+    }, 480);
+  };
+
+  const handleEmojiPointerUp = (idx: number) => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    if (!longPressTriggeredRef.current) {
+      sendReaction(emojis[idx]);
+    }
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const saveEditedEmoji = (newEmoji: string) => {
+    if (editingIndex === null) return;
+    const cleaned = newEmoji.trim();
+    if (!cleaned) return;
+    const next = [...emojis];
+    next[editingIndex] = Array.from(cleaned)[0] || cleaned;
+    setEmojis(next);
+    try {
+      window.localStorage.setItem("eko-control-emojis", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    setEditingIndex(null);
+    flashIr(`GUARDADO ${next[editingIndex]}`);
+  };
+
+  const btnColors = ["r-btn", "r-btn-cyan", "r-btn-blue", "r-btn-magenta", "r-btn-power"];
+
   return (
-    <main className="remote-stage">
+    <main className="remote-stage" onPointerDown={unlockPhoneAudio}>
+      <audio ref={htmlAudioRef} playsInline preload="auto" style={{ display: "none" }} />
+
       <div className="remote-body">
         <div className="ir-header">
           <span style={{ fontSize: "0.78rem", letterSpacing: "0.18em", color: "#a4abc0" }}>
-            EKO RM-89 · {connected ? (transportMode === "supabase" ? "ONLINE" : "LOCAL") : "OFF"}
+            EKO RM-89 · {transportMode === "supabase" ? "AUTO SYNC" : "LOCAL"}
           </span>
           <div className={`ir-led ${irBlink ? "blink" : ""}`} title="Señal IR" />
         </div>
@@ -276,74 +396,118 @@ function ControlPhoneInner() {
         <div className="remote-lcd">
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.05rem" }}>
             <span>CH 03 · {roomCode}</span>
-            <span>{connected ? (focusActive ? "FOCUS ON" : "NO SIGNAL") : "STANDBY"}</span>
+            <span>{focusActive ? "FOCUS ON" : "NO SIGNAL"}</span>
           </div>
           <div style={{ fontSize: "1.45rem", lineHeight: 1.08 }}>
             {lastActionMsg
               ? lastActionMsg
-              : !connected
-                ? "PRESIONA POWER"
+              : needsTapToPlay
+                ? "TOCA PARA OÍR ▶"
                 : playbackState === "waiting"
-                  ? "READY · WAIT TV"
+                  ? "SINCRONIZADO · ESPERANDO TV"
                   : playbackState === "scheduled"
-                    ? "TRACKING SYNC…"
+                    ? "INICIANDO EN SYNC…"
                     : playbackState === "playing"
-                      ? "PLAY ▶ IN SYNC"
+                      ? "PLAY ▶ EN VIVO"
                       : playbackState === "paused"
                         ? "PAUSE ❚❚"
-                        : "PAUSED · FOCUS"}
+                        : "PAUSADO · FOCUS"}
           </div>
-          <div style={{ fontSize: "0.95rem", opacity: 0.85 }}>
-            RTT {rttMs}MS · BT {btLatencyMs}MS · TRK {manualNudgeMs >= 0 ? `+${manualNudgeMs}` : manualNudgeMs}MS
+          <div style={{ fontSize: "0.92rem", opacity: 0.85 }}>
+            {name} · {audioUrl ? "AUDIO VHS CARGADO" : "AUDIO DEMO"} · RTT {rttMs}MS
           </div>
         </div>
 
-        {!connected ? (
-          <div style={{ display: "grid", gap: 12 }}>
-            <label style={{ display: "grid", gap: 5 }}>
-              <span className="remote-section-label" style={{ textAlign: "left" }}>TU ALIAS EN TV</span>
-              <input className="r-input" value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <button type="button" className="r-btn r-btn-power" onClick={handleConnect} disabled={loadingAudio}>
-              {loadingAudio ? "CALIBRANDO CINTA…" : "⏻ POWER / CONECTAR AUDÍFONOS"}
-            </button>
-          </div>
-        ) : (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
-              <button type="button" className="r-btn r-btn-power on" disabled style={{ minHeight: 48, fontSize: "0.82rem" }}>
-                ⏻ CONECTADO {usingDemoAudio ? "(DEMO)" : "(VHS)"}
-              </button>
-              <button type="button" className="r-btn" onClick={playTestBeep} style={{ padding: "0 14px" }}>
-                🔊 TEST
-              </button>
-            </div>
-
-            {/* Reacciones en vivo estilo Instagram Live (SIN controles Play/Pause/Stop) */}
-            <div style={{ display: "grid", gap: 8 }}>
-              <span className="remote-section-label">MANDAR REACCIÓN EN VIVO A LA TV</span>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 7 }}>
-                <button type="button" className="r-btn r-btn-power" style={{ borderRadius: 12, minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("❤️")}>❤️</button>
-                <button type="button" className="r-btn r-btn-blue" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🔥")}>🔥</button>
-                <button type="button" className="r-btn r-btn-cyan" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🎧")}>🎧</button>
-                <button type="button" className="r-btn r-btn-magenta" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🕺")}>🕺</button>
-                <button type="button" className="r-btn r-btn-gold" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("⚡")}>⚡</button>
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gap: 6, borderTop: "1px solid #353945", paddingTop: 12 }}>
-              <span className="remote-section-label">TRACKING (AJUSTE SINCRONÍA BLUETOOTH)</span>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <button type="button" className="r-btn" onClick={() => adjustNudge(-50)}>◀ −50</button>
-                <button type="button" className="r-btn" onClick={() => adjustNudge(-manualNudgeMs)}>AUTO</button>
-                <button type="button" className="r-btn" onClick={() => adjustNudge(50)}>+50 ▶</button>
-              </div>
-            </div>
-          </>
+        {/* Aviso solo si el navegador móvil pidió un toque para liberar el audio */}
+        {(!audioUnlocked || needsTapToPlay) && (
+          <button type="button" className="r-btn r-btn-power" onClick={unlockPhoneAudio}>
+            🎧 TOCA AQUÍ PARA ACTIVAR AUDÍFONOS
+          </button>
         )}
 
-        <div style={{ textAlign: "center", fontSize: "0.65rem", letterSpacing: "0.2em", color: "#686e80", marginTop: 2 }}>
-          VIDEO CASSETTE RECORDER · STEREO HI-FI
+        {/* Escala de reacciones: de caca a fuego (mantener presionado cambia el emoji) */}
+        <div style={{ display: "grid", gap: 10 }}>
+          <span className="remote-section-label">
+            REACCIONA EN LA TV (DEJA PRESIONADO PARA CAMBIAR EMOJI)
+          </span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+            {emojis.map((emoji, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className={`r-btn ${btnColors[idx] || ""}`}
+                style={{ borderRadius: 14, minHeight: 64, padding: 0, fontSize: "1.65rem" }}
+                onPointerDown={() => handleEmojiPointerDown(idx)}
+                onPointerUp={() => handleEmojiPointerUp(idx)}
+                onPointerLeave={cancelLongPress}
+                onPointerCancel={cancelLongPress}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Selector rápido de emoji al dejar presionado */}
+        {editingIndex !== null && (
+          <div
+            style={{
+              background: "#12141a",
+              border: "2px solid #474c5b",
+              borderRadius: 16,
+              padding: 12,
+              display: "grid",
+              gap: 10,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="remote-section-label">ELIGE TU EMOJI PARA EL BOTÓN {editingIndex + 1}</span>
+              <button
+                type="button"
+                className="r-btn"
+                style={{ minHeight: 32, padding: "4px 10px", fontSize: "0.72rem" }}
+                onClick={() => setEditingIndex(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
+              {QUICK_PICKER_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  className="r-btn"
+                  style={{ minHeight: 44, padding: 0, fontSize: "1.35rem" }}
+                  onClick={() => saveEditedEmoji(em)}
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+              <input
+                className="r-input"
+                value={customEmojiInput}
+                onChange={(e) => setCustomEmojiInput(e.target.value)}
+                placeholder="O escribe tu emoji…"
+              />
+              <button
+                type="button"
+                className="r-btn r-btn-blue"
+                style={{ padding: "0 14px" }}
+                onClick={() => saveEditedEmoji(customEmojiInput)}
+              >
+                USAR
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div style={{ textAlign: "center", fontSize: "0.68rem", letterSpacing: "0.18em", color: "#767d92" }}>
+          PONTE AUDÍFONOS · CONTROLA EL VOLUMEN DESDE TU TELÉFONO
         </div>
       </div>
     </main>
@@ -352,7 +516,7 @@ function ControlPhoneInner() {
 
 export default function ControlPage() {
   return (
-    <Suspense fallback={<main className="remote-stage"><div className="remote-body">Cargando control…</div></main>}>
+    <Suspense fallback={<main className="remote-stage"><div className="remote-body">Sincronizando control…</div></main>}>
       <ControlPhoneInner />
     </Suspense>
   );

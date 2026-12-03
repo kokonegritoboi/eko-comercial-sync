@@ -25,9 +25,6 @@ function TvScreenInner() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const tvAudioCtxRef = useRef<AudioContext | null>(null);
-  const tvDemoGainRef = useRef<GainNode | null>(null);
-  const tvDemoNodeRef = useRef<AudioNode | null>(null);
   const transportRef = useRef<ReturnType<typeof connectRoomTransport> | null>(null);
   const startTimerRef = useRef<number | null>(null);
 
@@ -43,9 +40,6 @@ function TvScreenInner() {
   const [theaterMode, setTheaterMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [tvSoundUnlocked, setTvSoundUnlocked] = useState(false);
-
-  // Perillas físicas del televisor antiguo (VOL controla el audio real del video; CH es decorativa/canal)
-  const [volumeLevel, setVolumeLevel] = useState(85);
   const [channelNum, setChannelNum] = useState(3);
 
   const [status, setStatus] = useState<"idle" | "countdown" | "playing" | "paused">("idle");
@@ -55,66 +49,26 @@ function TvScreenInner() {
   const [displayTimeSec, setDisplayTimeSec] = useState(0);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
 
-  const stopTvDemoSound = useCallback(() => {
-    if (tvDemoNodeRef.current) {
-      try {
-        (tvDemoNodeRef.current as AudioBufferSourceNode).stop?.();
-        tvDemoNodeRef.current.disconnect();
-      } catch {
-        // ignore
-      }
-      tvDemoNodeRef.current = null;
-    }
-  }, []);
-
-  const startTvDemoSound = useCallback(() => {
-    const ctx = tvAudioCtxRef.current;
-    if (!ctx || !videoMissing) return;
-    stopTvDemoSound();
-    ctx.resume().catch(() => {});
-    const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const hum = Math.sin((2 * Math.PI * 60 * i) / ctx.sampleRate) * 0.22;
-      const hiss = (Math.random() * 2 - 1) * 0.08;
-      ch[i] = hum + hiss;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const gain = ctx.createGain();
-    gain.gain.value = (volumeLevel / 100) * 0.14;
-    src.connect(gain);
-    gain.connect(ctx.destination);
-    src.start();
-    tvDemoGainRef.current = gain;
-    tvDemoNodeRef.current = src;
-  }, [stopTvDemoSound, videoMissing, volumeLevel]);
-
+  // Audio siempre al 100%; el volumen se controla directo en el dispositivo
   const unlockTvAudio = useCallback(async () => {
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!tvAudioCtxRef.current) {
-        tvAudioCtxRef.current = new AudioCtx();
-      }
-      await tvAudioCtxRef.current.resume();
-      if (videoRef.current) {
-        videoRef.current.muted = false;
-        videoRef.current.volume = volumeLevel / 100;
-        if (videoRef.current.paused && status === "idle") {
-          videoRef.current.muted = true;
-          await videoRef.current.play().catch(() => {});
-          videoRef.current.pause();
-          videoRef.current.currentTime = 0;
-          videoRef.current.muted = false;
+      const video = videoRef.current;
+      if (video) {
+        video.volume = 1;
+        video.muted = false;
+        if (video.paused && status === "idle") {
+          video.muted = true;
+          await video.play().catch(() => {});
+          video.pause();
+          video.currentTime = 0;
+          video.muted = false;
         }
       }
       setTvSoundUnlocked(true);
     } catch {
       setTvSoundUnlocked(true);
     }
-  }, [volumeLevel, status]);
+  }, [status]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -130,21 +84,8 @@ function TvScreenInner() {
     });
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => {
-      stopTvDemoSound();
-      document.removeEventListener("fullscreenchange", onFsChange);
-    };
-  }, [roomCode, stopTvDemoSound]);
-
-  useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.volume = volumeLevel / 100;
-      videoRef.current.muted = volumeLevel === 0;
-    }
-    if (tvDemoGainRef.current) {
-      tvDemoGainRef.current.gain.value = (volumeLevel / 100) * 0.14;
-    }
-  }, [volumeLevel]);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, [roomCode]);
 
   const toggleFullscreen = async () => {
     await unlockTvAudio();
@@ -159,16 +100,6 @@ function TvScreenInner() {
     } catch {
       setTheaterMode((v) => !v);
     }
-  };
-
-  const turnVolumeKnob = () => {
-    unlockTvAudio();
-    setVolumeLevel((prev) => (prev >= 100 ? 0 : prev + 20));
-  };
-
-  const turnChannelKnob = () => {
-    unlockTvAudio();
-    setChannelNum((prev) => (prev >= 12 ? 2 : prev + 1));
   };
 
   const controlUrl = useMemo(() => {
@@ -209,23 +140,20 @@ function TvScreenInner() {
       setCountdownSec(null);
       if (videoRef.current && !videoMissing) {
         videoRef.current.currentTime = currentOffset;
-        videoRef.current.muted = volumeLevel === 0;
-        videoRef.current.volume = volumeLevel / 100;
+        videoRef.current.volume = 1;
+        videoRef.current.muted = false;
         videoRef.current.play().catch(() => {
           if (videoRef.current) {
             videoRef.current.muted = true;
             videoRef.current.play().catch(() => {});
           }
         });
-      } else {
-        startTvDemoSound();
       }
     }, delay);
-  }, [clockOffsetMs, mediaOffsetSec, videoMissing, volumeLevel, startTvDemoSound]);
+  }, [clockOffsetMs, mediaOffsetSec, videoMissing]);
 
   const triggerPause = useCallback(async () => {
     clearScheduledStart();
-    stopTvDemoSound();
     const nowServer = getServerNow(clockOffsetMs);
     let currentOffset = displayTimeSec;
     if (videoRef.current && !videoMissing) {
@@ -242,11 +170,10 @@ function TvScreenInner() {
       mediaOffsetSec: currentOffset,
       sentAtServerMs: nowServer,
     });
-  }, [clockOffsetMs, displayTimeSec, videoMissing, stopTvDemoSound]);
+  }, [clockOffsetMs, displayTimeSec, videoMissing]);
 
   const triggerReset = useCallback(async () => {
     clearScheduledStart();
-    stopTvDemoSound();
     const nowServer = getServerNow(clockOffsetMs);
     if (videoRef.current && !videoMissing) {
       videoRef.current.pause();
@@ -262,7 +189,7 @@ function TvScreenInner() {
       type: "RESET",
       sentAtServerMs: nowServer,
     });
-  }, [clockOffsetMs, videoMissing, stopTvDemoSound]);
+  }, [clockOffsetMs, videoMissing]);
 
   const stateRef = useRef({ status, startAtServerMs, mediaOffsetSec, clockOffsetMs });
   stateRef.current = { status, startAtServerMs, mediaOffsetSec, clockOffsetMs };
@@ -381,7 +308,7 @@ function TvScreenInner() {
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 26px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(isDrop ? "EKO // DROP EN AUDÍFONOS" : "EKO TV // VIDEO PRUEBA LIMPIO", w / 2, h * 0.47);
+      ctx.fillText(isDrop ? "EKO // DROP EN AUDÍFONOS" : "EKO TV // VIDEO PRUEBA", w / 2, h * 0.47);
       ctx.font = "20px monospace";
       ctx.fillStyle = isDrop ? "#c9f72d" : "#32d8ea";
       ctx.fillText(`TIMECODE ${t.toFixed(2)}s`, w / 2, h * 0.54);
@@ -401,7 +328,6 @@ function TvScreenInner() {
     <main className="tv-room" onClick={() => !tvSoundUnlocked && unlockTvAudio()}>
       <div className={`crt-cabinet ${theaterMode ? "theater" : ""}`}>
         <div className="crt-bezel-recess">
-          {/* Pantalla limpia sin filtros ni scanlines encima del video */}
           <div className="crt-tube" style={{ background: "#000", boxShadow: "inset 0 0 12px rgba(0,0,0,0.9)" }}>
             {!videoMissing ? (
               <video
@@ -411,10 +337,7 @@ function TvScreenInner() {
                 playsInline
                 preload="auto"
                 onError={() => setVideoMissing(true)}
-                onEnded={() => {
-                  stopTvDemoSound();
-                  setStatus("idle");
-                }}
+                onEnded={() => setStatus("idle")}
                 style={{
                   position: "relative",
                   zIndex: 2,
@@ -442,7 +365,6 @@ function TvScreenInner() {
               />
             )}
 
-            {/* Pantalla limpia en espera / cuenta regresiva */}
             {isStandby && (
               <div
                 style={{
@@ -458,13 +380,15 @@ function TvScreenInner() {
               >
                 <div style={{ display: "grid", gap: 14 }}>
                   <div style={{ fontSize: "clamp(2rem, 5vw, 4rem)", fontWeight: 700, letterSpacing: "0.08em" }}>
-                    {status === "idle" ? `CH ${String(channelNum).padStart(2, "0")} · ${roomCode}` : `INICIANDO EN ${Math.ceil(countdownSec ?? 3)}…`}
+                    {status === "idle"
+                      ? `CH ${String(channelNum).padStart(2, "0")} · ${roomCode}`
+                      : `INICIANDO EN ${Math.ceil(countdownSec ?? 3)}…`}
                   </div>
                   <div style={{ fontSize: "clamp(1rem, 2vw, 1.4rem)", color: "#a5acc0" }}>
                     {status === "idle"
                       ? tvSoundUnlocked
                         ? `Bocinas TV listas (${readyPhones} audífonos conectados) · Esperando Control Maestro`
-                        : "Haz clic aquí para activar el sonido de las bocinas de la TV"
+                        : "Haz clic aquí para activar el sonido de la TV"
                       : "Sincronizando video y audífonos…"}
                   </div>
                 </div>
@@ -503,7 +427,7 @@ function TvScreenInner() {
           </div>
         </div>
 
-        {/* Panel físico decorado de TV antigua (cornetas, perillas y QR grande) */}
+        {/* Panel físico decorado de TV antigua (sin controles de volumen) */}
         {!theaterMode && (
           <aside className="tv-side-panel">
             <div className="tv-brand-plate">
@@ -526,33 +450,32 @@ function TvScreenInner() {
               </span>
             </div>
 
+            {/* Perillas decorativas retro (VHF / UHF, sin alterar volumen) */}
             <div className="crt-knobs-row">
               <div className="crt-knob-unit">
                 <button
                   type="button"
                   className="crt-knob"
-                  onClick={turnVolumeKnob}
-                  title="Girar perilla de volumen"
-                  style={{ transform: `rotate(${-130 + volumeLevel * 2.6}deg)` }}
-                />
-                <span className="crt-knob-label">VOL {volumeLevel}%</span>
-              </div>
-              <div className="crt-knob-unit">
-                <button
-                  type="button"
-                  className="crt-knob"
-                  onClick={turnChannelKnob}
-                  title="Girar perilla de canal"
+                  onClick={() => setChannelNum((prev) => (prev >= 12 ? 2 : prev + 1))}
+                  title="Selector VHF"
                   style={{ transform: `rotate(${-130 + channelNum * 22}deg)` }}
                 />
-                <span className="crt-knob-label">CH {String(channelNum).padStart(2, "0")}</span>
+                <span className="crt-knob-label">VHF CH {String(channelNum).padStart(2, "0")}</span>
+              </div>
+              <div className="crt-knob-unit">
+                <div
+                  className="crt-knob"
+                  style={{ transform: "rotate(35deg)", cursor: "default" }}
+                  aria-hidden="true"
+                />
+                <span className="crt-knob-label">UHF AUTO</span>
               </div>
             </div>
 
             <div style={{ display: "grid", gap: 7 }}>
               {!tvSoundUnlocked && (
                 <button className="tv-hw-btn" style={{ borderColor: "#69ff87", color: "#69ff87" }} onClick={unlockTvAudio}>
-                  🔊 ACTIVAR SONIDO DE BOCINAS TV
+                  🔊 ACTIVAR AUDIO DE TV
                 </button>
               )}
               <button className="tv-hw-btn" onClick={toggleFullscreen}>

@@ -5,8 +5,8 @@ export const MEDIA_BUCKET = "eko-comercial";
 export function getRoomMediaPaths(roomCode: string) {
   const safe = roomCode.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   return {
-    videoPath: `${safe}/video.mp4`,
-    audioPath: `${safe}/audio.mp3`,
+    videoPath: `${safe}/video`,
+    audioPath: `${safe}/audio`,
   };
 }
 
@@ -50,19 +50,34 @@ export async function checkExistingRoomMedia(roomCode: string): Promise<{
   audioUrl: string | null;
 }> {
   const paths = getRoomMediaPaths(roomCode);
-  const vUrl = getPublicMediaUrl(paths.videoPath, true);
-  const aUrl = getPublicMediaUrl(paths.audioPath, true);
+  const safe = roomCode.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 
-  const probe = async (url: string | null) => {
-    if (!url) return null;
-    try {
-      const res = await fetch(url, { method: "HEAD", cache: "no-store" });
-      return res.ok ? url : null;
-    } catch {
-      return null;
+  // También revisa rutas antiguas video.mp4 / audio.mp3 por compatibilidad
+  const videoCandidates = [
+    getPublicMediaUrl(paths.videoPath, true),
+    getPublicMediaUrl(`${safe}/video.mp4`, true),
+  ];
+  const audioCandidates = [
+    getPublicMediaUrl(paths.audioPath, true),
+    getPublicMediaUrl(`${safe}/audio.mp3`, true),
+  ];
+
+  const probeFirst = async (urls: Array<string | null>) => {
+    for (const url of urls) {
+      if (!url) continue;
+      try {
+        const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+        if (res.ok) return url;
+      } catch {
+        // continuar
+      }
     }
+    return null;
   };
 
-  const [videoUrl, audioUrl] = await Promise.all([probe(vUrl), probe(aUrl)]);
+  const [videoUrl, audioUrl] = await Promise.all([
+    probeFirst(videoCandidates),
+    probeFirst(audioCandidates),
+  ]);
   return { videoUrl, audioUrl };
 }
