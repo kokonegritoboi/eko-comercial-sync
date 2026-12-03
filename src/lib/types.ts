@@ -24,6 +24,12 @@ export type SyncCommand =
       senderName: string;
     }
   | {
+      type: "MEDIA_UPDATED";
+      videoUrl: string | null;
+      audioUrl: string | null;
+      updatedAt: number;
+    }
+  | {
       type: "REACTION";
       emoji: string;
       senderName: string;
@@ -33,7 +39,7 @@ export type SyncCommand =
 export interface PeerPresence {
   clientId: string;
   name: string;
-  role: "tv" | "control";
+  role: "tv" | "control" | "maestro";
   ready: boolean;
   focusActive: boolean;
   latencyMs: number;

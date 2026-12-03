@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { calibrateClock, getServerNow } from "@/lib/syncClock";
 import { connectRoomTransport } from "@/lib/roomTransport";
+import { checkExistingRoomMedia } from "@/lib/mediaStorage";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
 
 const LEAD_TIME_MS = 2500;
@@ -15,6 +16,14 @@ function formatVcrTime(sec: number): string {
   const mm = String(Math.floor(whole / 60)).padStart(2, "0");
   const ss = String(whole % 60).padStart(2, "0");
   return `00:${mm}:${ss}`;
+}
+
+interface FloatingReaction {
+  id: string;
+  emoji: string;
+  senderName: string;
+  leftPct: number;
+  swayPx: number;
 }
 
 function TvScreenInner() {
@@ -32,16 +41,22 @@ function TvScreenInner() {
   const [transportMode, setTransportMode] = useState<"supabase" | "local-fallback">("local-fallback");
   const [peers, setPeers] = useState<PeerPresence[]>([]);
   const [origin, setOrigin] = useState("");
+
+  const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
   const [videoMissing, setVideoMissing] = useState(false);
   const [theaterMode, setTheaterMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Perillas físicas interactivas del televisor CRT
+  const [volumeLevel, setVolumeLevel] = useState(80); // 0..100
+  const [trackingLevel, setTrackingLevel] = useState(40); // 0..100 (intensidad de interferencia VHS)
 
   const [status, setStatus] = useState<"idle" | "countdown" | "playing" | "paused">("idle");
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const [startAtServerMs, setStartAtServerMs] = useState<number | null>(null);
   const [mediaOffsetSec, setMediaOffsetSec] = useState(0);
   const [displayTimeSec, setDisplayTimeSec] = useState(0);
-  const [reactions, setReactions] = useState<Array<{ id: string; emoji: string; senderName: string }>>([]);
+  const [reactions, setReactions] = useState<FloatingReaction[]>([]);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -49,10 +64,22 @@ function TvScreenInner() {
       setClockOffsetMs(offsetMs);
       setRttMs(rtt);
     });
+    checkExistingRoomMedia(roomCode).then(({ videoUrl }) => {
+      if (videoUrl) {
+        setCustomVideoUrl(videoUrl);
+        setVideoMissing(false);
+      }
+    });
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
+  }, [roomCode]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volumeLevel / 100;
+    }
+  }, [volumeLevel]);
 
   const toggleFullscreen = async () => {
     try {
@@ -66,6 +93,14 @@ function TvScreenInner() {
     } catch {
       setTheaterMode((v) => !v);
     }
+  };
+
+  const turnVolumeKnob = () => {
+    setVolumeLevel((prev) => (prev >= 100 ? 0 : prev + 20));
+  };
+
+  const turnTrackingKnob = () => {
+    setTrackingLevel((prev) => (prev >= 100 ? 15 : prev + 25));
   };
 
   const controlUrl = useMemo(() => {
@@ -107,10 +142,11 @@ function TvScreenInner() {
       setCountdownSec(null);
       if (videoRef.current && !videoMissing) {
         videoRef.current.currentTime = currentOffset;
+        videoRef.current.volume = volumeLevel / 100;
         videoRef.current.play().catch(() => {});
       }
     }, delay);
-  }, [clockOffsetMs, mediaOffsetSec, videoMissing]);
+  }, [clockOffsetMs, mediaOffsetSec, videoMissing, volumeLevel]);
 
   const triggerPause = useCallback(async () => {
     clearScheduledStart();
@@ -192,11 +228,25 @@ function TvScreenInner() {
           if (cmd.action === "PLAY") actionsRef.current.triggerPlay();
           if (cmd.action === "PAUSE") actionsRef.current.triggerPause();
           if (cmd.action === "RESET") actionsRef.current.triggerReset();
+        } else if (cmd.type === "MEDIA_UPDATED") {
+          if (cmd.videoUrl) {
+            setCustomVideoUrl(cmd.videoUrl);
+            setVideoMissing(false);
+          } else {
+            setCustomVideoUrl(null);
+          }
         } else if (cmd.type === "REACTION") {
-          setReactions((prev) => [...prev.slice(-4), { id: cmd.id, emoji: cmd.emoji, senderName: cmd.senderName }]);
+          const bubble: FloatingReaction = {
+            id: cmd.id,
+            emoji: cmd.emoji,
+            senderName: cmd.senderName,
+            leftPct: 12 + Math.floor(Math.random() * 68),
+            swayPx: (Math.random() > 0.5 ? 1 : -1) * (14 + Math.floor(Math.random() * 20)),
+          };
+          setReactions((prev) => [...prev.slice(-18), bubble]);
           window.setTimeout(() => {
-            setReactions((prev) => prev.filter((r) => r.id !== cmd.id));
-          }, 2600);
+            setReactions((prev) => prev.filter((r) => r.id !== bubble.id));
+          }, 3300);
         }
       },
     });
@@ -282,6 +332,9 @@ function TvScreenInner() {
   }, [videoMissing, status, displayTimeSec]);
 
   const showBlueScreen = status === "idle" || status === "countdown";
+  const videoSrc = customVideoUrl || "/media/comercial-tv.mp4";
+  const trackingOpacity = showBlueScreen ? Math.max(0.55, trackingLevel / 100) : (trackingLevel / 100) * 0.65;
+  const noiseOpacity = Math.max(0.08, (trackingLevel / 100) * 0.26);
 
   return (
     <main className="tv-room">
@@ -292,8 +345,9 @@ function TvScreenInner() {
 
             {!videoMissing ? (
               <video
+                key={videoSrc}
                 ref={videoRef}
-                src="/media/comercial-tv.mp4"
+                src={videoSrc}
                 playsInline
                 preload="auto"
                 onError={() => setVideoMissing(true)}
@@ -311,10 +365,27 @@ function TvScreenInner() {
               />
             )}
 
-            <div className={`vhs-tracking-bars ${showBlueScreen ? "strong" : "subtle"}`} />
-            <div className="crt-noise" />
+            <div className="vhs-tracking-bars" style={{ opacity: trackingOpacity }} />
+            <div className="crt-noise" style={{ opacity: noiseOpacity }} />
             <div className="crt-scanlines" />
             <div className="crt-glass" />
+
+            {/* Emojis flotantes estilo Instagram Live */}
+            <div className="ig-reactions-layer">
+              {reactions.map((r) => (
+                <div
+                  key={r.id}
+                  className="ig-bubble"
+                  style={{
+                    left: `${r.leftPct}%`,
+                    ["--sway" as string]: `${r.swayPx}px`,
+                  }}
+                >
+                  <span className="ig-bubble-emoji">{r.emoji}</span>
+                  <span className="ig-bubble-name">{r.senderName}</span>
+                </div>
+              ))}
+            </div>
 
             <div className="vcr-osd">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -327,15 +398,15 @@ function TvScreenInner() {
                 <div className="vcr-text vcr-meta" style={{ textAlign: "right" }}>
                   CH 03 · {roomCode}
                   <br />
-                  AUDIO: {readyPhones} CONECTADOS
+                  AUDÍFONOS: {readyPhones}
                 </div>
               </div>
 
               {status === "idle" && (
                 <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.6rem, 3vw, 2.6rem)" }}>
-                  CONECTA TUS AUDÍFONOS CON EL QR
+                  ESCANEA EL QR PARA ESCUCHAR LO BUENO
                   <br />
-                  PRESIONA PLAY EN LA TV O EN TU CONTROL
+                  ESPERANDO SEÑAL DE CABINA…
                 </div>
               )}
 
@@ -347,30 +418,21 @@ function TvScreenInner() {
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
                 <div className="vcr-text vcr-meta">
-                  SP {formatVcrTime(displayTimeSec)}
+                  SP {formatVcrTime(displayTimeSec)} · VOL {volumeLevel}%
                   {unfocusedPhones > 0 ? ` · ⚠ ${unfocusedPhones} SIN ENFOQUE` : ""}
                 </div>
-                {reactions.length > 0 && (
-                  <div style={{ display: "flex", gap: 10 }}>
-                    {reactions.map((r) => (
-                      <span key={r.id} className="vcr-text vcr-meta">
-                        {r.emoji} {r.senderName}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* Mini QR + botón volver cuando está en Pantalla Completa / Modo Teatro */}
+            {/* QR grande flotante + botón salir en modo Pantalla Completa */}
             {theaterMode && (
               <div className="tv-float-bar">
                 {controlUrl && (
-                  <div style={{ background: "#fff", padding: 6, borderRadius: 8, border: "2px solid #000" }}>
-                    <QRCodeSVG value={controlUrl} size={68} />
+                  <div style={{ background: "#fff", padding: 10, borderRadius: 12, border: "3px solid #000", boxShadow: "0 10px 28px rgba(0,0,0,0.7)" }}>
+                    <QRCodeSVG value={controlUrl} size={138} />
                   </div>
                 )}
-                <button className="tv-hw-btn" style={{ width: "auto", alignSelf: "flex-end" }} onClick={toggleFullscreen}>
+                <button className="tv-hw-btn" style={{ width: "auto" }} onClick={toggleFullscreen}>
                   {isFullscreen ? "SALIR FULLSCREEN" : "MOSTRAR PANEL"}
                 </button>
               </div>
@@ -378,64 +440,65 @@ function TvScreenInner() {
           </div>
         </div>
 
+        {/* Panel físico decorado de TV CRT antigua (SIN Play/Pause/Stop públicos) */}
         {!theaterMode && (
           <aside className="tv-side-panel">
             <div className="tv-brand-plate">
-              <span className="tv-logo">EKO-TV</span>
+              <div>
+                <span className="tv-logo">EKO-TV</span>
+                <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", color: "#8c93a8" }}>COLOR CRT · HI-FI</div>
+              </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9da4b8" }}>
                 <span className="power-led" />
                 {transportMode === "supabase" ? "ONLINE" : "LOCAL"}
               </span>
             </div>
 
-            <div style={{ display: "grid", justifyItems: "center", gap: 6, textAlign: "center" }}>
-              <div style={{ background: "#fff", padding: 8, borderRadius: 10, border: "3px solid #090a0d" }}>
-                {controlUrl ? <QRCodeSVG value={controlUrl} size={154} /> : <div style={{ width: 154, height: 154 }} />}
+            {/* QR grande y súper visible */}
+            <div style={{ display: "grid", justifyItems: "center", gap: 8, textAlign: "center" }}>
+              <div style={{ background: "#fff", padding: 12, borderRadius: 12, border: "4px solid #090a0d", boxShadow: "0 8px 22px rgba(0,0,0,0.65)" }}>
+                {controlUrl ? <QRCodeSVG value={controlUrl} size={232} /> : <div style={{ width: 232, height: 232 }} />}
               </div>
-              <span style={{ fontSize: "0.7rem", color: "#9da4b8" }}>
-                ESCANEA CON TU TELÉFONO
+              <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#e8eefc", letterSpacing: "0.08em" }}>
+                ESCANEA Y CONECTA TUS AUDÍFONOS
               </span>
             </div>
 
-            <div style={{ display: "grid", gap: 7 }}>
-              <button className="tv-hw-btn primary" onClick={triggerPlay} disabled={status === "playing" || status === "countdown"}>
-                ▶ PLAY SINCRONIZADO
-              </button>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
-                <button className="tv-hw-btn" onClick={triggerPause} disabled={status !== "playing" && status !== "countdown"}>
-                  ❚❚ PAUSE
-                </button>
-                <button className="tv-hw-btn" onClick={triggerReset}>
-                  ■ STOP
-                </button>
+            {/* Perillas físicas de TV antigua (Volumen + Interferencia VHS) */}
+            <div className="crt-knobs-row">
+              <div className="crt-knob-unit">
+                <button
+                  type="button"
+                  className="crt-knob"
+                  onClick={turnVolumeKnob}
+                  title="Girar perilla de volumen"
+                  style={{ transform: `rotate(${-130 + volumeLevel * 2.6}deg)` }}
+                />
+                <span className="crt-knob-label">VOL {volumeLevel}%</span>
               </div>
-              <button className="tv-hw-btn" onClick={toggleFullscreen}>
-                ⛶ PANTALLA COMPLETA
-              </button>
-            </div>
-
-            <div style={{ fontSize: "0.74rem", color: "#a5acc0", display: "grid", gap: 5 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>CONTROLES ({phonePeers.length})</span>
-                <span>RTT {rttMs}ms</span>
-              </div>
-              <div style={{ maxHeight: 76, overflowY: "auto", display: "grid", gap: 4 }}>
-                {phonePeers.length === 0 ? (
-                  <span style={{ opacity: 0.65 }}>Esperando señal de controles…</span>
-                ) : (
-                  phonePeers.map((p) => (
-                    <div key={p.clientId} style={{ display: "flex", justifyContent: "space-between", background: "#0d0e13", padding: "4px 8px", borderRadius: 6 }}>
-                      <span>{p.name}</span>
-                      <span style={{ color: !p.focusActive ? "#ff4d4d" : "#69ff87" }}>
-                        {!p.focusActive ? "OUT" : p.ready ? "SYNC" : "..."}
-                      </span>
-                    </div>
-                  ))
-                )}
+              <div className="crt-knob-unit">
+                <button
+                  type="button"
+                  className="crt-knob"
+                  onClick={turnTrackingKnob}
+                  title="Girar perilla de interferencia VHS"
+                  style={{ transform: `rotate(${-130 + trackingLevel * 2.6}deg)` }}
+                />
+                <span className="crt-knob-label">TRACK {trackingLevel}%</span>
               </div>
             </div>
 
-            <div className="tv-speaker-grille" />
+            <button className="tv-hw-btn" onClick={toggleFullscreen}>
+              ⛶ PANTALLA COMPLETA
+            </button>
+
+            <div style={{ fontSize: "0.72rem", color: "#a5acc0", display: "flex", justifyContent: "space-between" }}>
+              <span>AUDÍFONOS: {readyPhones}/{phonePeers.length}</span>
+              <span>RTT {rttMs}ms</span>
+            </div>
+
+            {/* Agujeros reales de cornetas/bocinas de TV antigua */}
+            <div className="tv-speaker-holes" aria-label="Bocinas CRT" />
           </aside>
         )}
       </div>

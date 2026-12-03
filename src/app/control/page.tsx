@@ -9,6 +9,7 @@ import {
   getServerNow,
 } from "@/lib/syncClock";
 import { connectRoomTransport } from "@/lib/roomTransport";
+import { checkExistingRoomMedia } from "@/lib/mediaStorage";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
 
 function ControlPhoneInner() {
@@ -44,16 +45,16 @@ function ControlPhoneInner() {
     setIrBlink(true);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
-        navigator.vibrate(20);
+        navigator.vibrate(18);
       } catch {
         // ignore
       }
     }
     if (msg) {
       setLastActionMsg(msg);
-      window.setTimeout(() => setLastActionMsg(""), 1400);
+      window.setTimeout(() => setLastActionMsg(""), 1200);
     }
-    window.setTimeout(() => setIrBlink(false), 140);
+    window.setTimeout(() => setIrBlink(false), 120);
   };
 
   const stopAudioSource = useCallback(() => {
@@ -66,6 +67,28 @@ function ControlPhoneInner() {
       }
       sourceRef.current = null;
     }
+  }, []);
+
+  const loadAudioBuffer = useCallback(async (ctx: AudioContext, preferredUrl?: string | null) => {
+    const candidates = [preferredUrl, "/media/comercial-audifonos.mp3"].filter(Boolean) as string[];
+    for (const url of candidates) {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 6000);
+      try {
+        const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+        if (!res.ok) continue;
+        const arr = await res.arrayBuffer();
+        bufferRef.current = await ctx.decodeAudioData(arr);
+        setUsingDemoAudio(false);
+        return;
+      } catch {
+        // intentar siguiente candidato
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    bufferRef.current = createDemoBeatBuffer(ctx, 15);
+    setUsingDemoAudio(true);
   }, []);
 
   const playTestBeep = () => {
@@ -138,28 +161,8 @@ function ControlPhoneInner() {
       await ctx.resume();
       audioCtxRef.current = ctx;
 
-      const [cal] = await Promise.all([
-        calibrateClock(4),
-        (async () => {
-          const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(), 3000);
-          try {
-            const res = await fetch("/media/comercial-audifonos.mp3", {
-              cache: "force-cache",
-              signal: controller.signal,
-            });
-            if (!res.ok) throw new Error("MP3 no encontrado");
-            const arr = await res.arrayBuffer();
-            bufferRef.current = await ctx.decodeAudioData(arr);
-            setUsingDemoAudio(false);
-          } catch {
-            bufferRef.current = createDemoBeatBuffer(ctx, 15);
-            setUsingDemoAudio(true);
-          } finally {
-            window.clearTimeout(timer);
-          }
-        })(),
-      ]);
+      const [cal, existing] = await Promise.all([calibrateClock(4), checkExistingRoomMedia(roomCode)]);
+      await loadAudioBuffer(ctx, existing.audioUrl);
 
       setClockOffsetMs(cal.offsetMs);
       setRttMs(cal.rttMs);
@@ -185,7 +188,7 @@ function ControlPhoneInner() {
     const transport = connectRoomTransport(roomCode, self, {
       onModeChange: setTransportMode,
       onPeersChange: () => {},
-      onCommand: (cmd: SyncCommand) => {
+      onCommand: async (cmd: SyncCommand) => {
         if (cmd.type === "PLAY_AT") {
           masterRef.current = { isPlaying: true, startAtServerMs: cmd.startAtServerMs, mediaOffsetSec: cmd.mediaOffsetSec };
           scheduleSyncedAudio(cmd.startAtServerMs, cmd.mediaOffsetSec);
@@ -197,6 +200,9 @@ function ControlPhoneInner() {
           masterRef.current = { isPlaying: false, startAtServerMs: 0, mediaOffsetSec: 0 };
           stopAudioSource();
           setPlaybackState("waiting");
+        } else if (cmd.type === "MEDIA_UPDATED" && audioCtxRef.current) {
+          flashIr("NUEVO AUDIO");
+          await loadAudioBuffer(audioCtxRef.current, cmd.audioUrl);
         }
       },
     });
@@ -207,7 +213,7 @@ function ControlPhoneInner() {
       stopAudioSource();
       transport.disconnect();
     };
-  }, [connected, clientId, name, roomCode, rttMs, scheduleSyncedAudio, stopAudioSource]);
+  }, [connected, clientId, name, roomCode, rttMs, scheduleSyncedAudio, stopAudioSource, loadAudioBuffer]);
 
   useEffect(() => {
     if (!connected) return;
@@ -249,12 +255,12 @@ function ControlPhoneInner() {
 
   const sendReaction = (emoji: string) => {
     flashIr(`ENVIADO ${emoji}`);
-    transportRef.current?.sendCommand({ type: "REACTION", emoji, senderName: name, id: `${clientId}-${Date.now()}` });
-  };
-
-  const sendRemote = (action: "PLAY" | "PAUSE" | "RESET") => {
-    flashIr(`TV: ${action}`);
-    transportRef.current?.sendCommand({ type: "REMOTE_CONTROL", action, senderName: name });
+    transportRef.current?.sendCommand({
+      type: "REACTION",
+      emoji,
+      senderName: name,
+      id: `${clientId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    });
   };
 
   return (
@@ -295,7 +301,7 @@ function ControlPhoneInner() {
         {!connected ? (
           <div style={{ display: "grid", gap: 12 }}>
             <label style={{ display: "grid", gap: 5 }}>
-              <span className="remote-section-label" style={{ textAlign: "left" }}>ALIAS EN TV</span>
+              <span className="remote-section-label" style={{ textAlign: "left" }}>TU ALIAS EN TV</span>
               <input className="r-input" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <button type="button" className="r-btn r-btn-power" onClick={handleConnect} disabled={loadingAudio}>
@@ -313,27 +319,20 @@ function ControlPhoneInner() {
               </button>
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <span className="remote-section-label">CONTROL VCR (MANDA A LA TV)</span>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <button type="button" className="r-btn r-btn-blue" onClick={() => sendRemote("PLAY")}>▶ PLAY</button>
-                <button type="button" className="r-btn" onClick={() => sendRemote("PAUSE")}>❚❚ PAUSE</button>
-                <button type="button" className="r-btn r-btn-power" style={{ borderRadius: 12, minHeight: 48, padding: "10px 8px" }} onClick={() => sendRemote("RESET")}>■ STOP</button>
+            {/* Reacciones en vivo estilo Instagram Live (SIN controles Play/Pause/Stop) */}
+            <div style={{ display: "grid", gap: 8 }}>
+              <span className="remote-section-label">MANDAR REACCIÓN EN VIVO A LA TV</span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 7 }}>
+                <button type="button" className="r-btn r-btn-power" style={{ borderRadius: 12, minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("❤️")}>❤️</button>
+                <button type="button" className="r-btn r-btn-blue" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🔥")}>🔥</button>
+                <button type="button" className="r-btn r-btn-cyan" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🎧")}>🎧</button>
+                <button type="button" className="r-btn r-btn-magenta" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("🕺")}>🕺</button>
+                <button type="button" className="r-btn r-btn-gold" style={{ minHeight: 54, padding: 0, fontSize: "1.4rem" }} onClick={() => sendReaction("⚡")}>⚡</button>
               </div>
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
-              <span className="remote-section-label">SEÑAL A PANTALLA TV</span>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-                <button type="button" className="r-btn r-btn-blue" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🔥")}>🔥</button>
-                <button type="button" className="r-btn r-btn-cyan" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🎧")}>🎧</button>
-                <button type="button" className="r-btn r-btn-magenta" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🕺")}>🕺</button>
-                <button type="button" className="r-btn" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("⚡")}>⚡</button>
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gap: 6, borderTop: "1px solid #353945", paddingTop: 10 }}>
-              <span className="remote-section-label">TRACKING (AJUSTE SINCRONÍA)</span>
+            <div style={{ display: "grid", gap: 6, borderTop: "1px solid #353945", paddingTop: 12 }}>
+              <span className="remote-section-label">TRACKING (AJUSTE SINCRONÍA BLUETOOTH)</span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                 <button type="button" className="r-btn" onClick={() => adjustNudge(-50)}>◀ −50</button>
                 <button type="button" className="r-btn" onClick={() => adjustNudge(-manualNudgeMs)}>AUTO</button>
