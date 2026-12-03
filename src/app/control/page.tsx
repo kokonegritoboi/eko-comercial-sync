@@ -25,7 +25,9 @@ function ControlPhoneInner() {
   const [connected, setConnected] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [usingDemoAudio, setUsingDemoAudio] = useState(false);
+  const [transportMode, setTransportMode] = useState<"supabase" | "local-fallback">("local-fallback");
   const [irBlink, setIrBlink] = useState(false);
+  const [lastActionMsg, setLastActionMsg] = useState<string>("");
 
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [rttMs, setRttMs] = useState(0);
@@ -38,8 +40,19 @@ function ControlPhoneInner() {
   const syncSettingsRef = useRef({ clockOffsetMs, manualNudgeMs, focusActive });
   syncSettingsRef.current = { clockOffsetMs, manualNudgeMs, focusActive };
 
-  const flashIr = () => {
+  const flashIr = (msg?: string) => {
     setIrBlink(true);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate(20);
+      } catch {
+        // ignore
+      }
+    }
+    if (msg) {
+      setLastActionMsg(msg);
+      window.setTimeout(() => setLastActionMsg(""), 1400);
+    }
     window.setTimeout(() => setIrBlink(false), 140);
   };
 
@@ -55,6 +68,24 @@ function ControlPhoneInner() {
     }
   }, []);
 
+  const playTestBeep = () => {
+    flashIr("PROBANDO AUDÍFONOS");
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    ctx.resume().catch(() => {});
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.26);
+  };
+
   const scheduleSyncedAudio = useCallback(
     (startAtServerMs: number, mediaOffsetSec: number) => {
       const ctx = audioCtxRef.current;
@@ -67,6 +98,7 @@ function ControlPhoneInner() {
         return;
       }
 
+      ctx.resume().catch(() => {});
       const nowServer = getServerNow(syncSettingsRef.current.clockOffsetMs);
       const outputLatencySec = getAudioOutputLatencySec(ctx);
       setBtLatencyMs(Math.round(outputLatencySec * 1000));
@@ -89,11 +121,7 @@ function ControlPhoneInner() {
           }
         }, Math.round(delaySec * 1000));
       } else {
-        const elapsedSec = mediaOffsetSec + Math.abs(delaySec);
-        if (elapsedSec >= buffer.duration) {
-          setPlaybackState("waiting");
-          return;
-        }
+        const elapsedSec = (mediaOffsetSec + Math.abs(delaySec)) % buffer.duration;
         source.start(0, Math.max(0, elapsedSec));
         setPlaybackState("playing");
       }
@@ -102,7 +130,7 @@ function ControlPhoneInner() {
   );
 
   const handleConnect = async () => {
-    flashIr();
+    flashIr("CONECTANDO…");
     setLoadingAudio(true);
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -111,10 +139,15 @@ function ControlPhoneInner() {
       audioCtxRef.current = ctx;
 
       const [cal] = await Promise.all([
-        calibrateClock(5),
+        calibrateClock(4),
         (async () => {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 3000);
           try {
-            const res = await fetch("/media/comercial-audifonos.mp3", { cache: "force-cache" });
+            const res = await fetch("/media/comercial-audifonos.mp3", {
+              cache: "force-cache",
+              signal: controller.signal,
+            });
             if (!res.ok) throw new Error("MP3 no encontrado");
             const arr = await res.arrayBuffer();
             bufferRef.current = await ctx.decodeAudioData(arr);
@@ -122,6 +155,8 @@ function ControlPhoneInner() {
           } catch {
             bufferRef.current = createDemoBeatBuffer(ctx, 15);
             setUsingDemoAudio(true);
+          } finally {
+            window.clearTimeout(timer);
           }
         })(),
       ]);
@@ -148,7 +183,7 @@ function ControlPhoneInner() {
     };
 
     const transport = connectRoomTransport(roomCode, self, {
-      onModeChange: () => {},
+      onModeChange: setTransportMode,
       onPeersChange: () => {},
       onCommand: (cmd: SyncCommand) => {
         if (cmd.type === "PLAY_AT") {
@@ -203,8 +238,8 @@ function ControlPhoneInner() {
   }, [connected, clientId, name, rttMs, scheduleSyncedAudio, stopAudioSource]);
 
   const adjustNudge = (deltaMs: number) => {
-    flashIr();
     const next = Math.max(-400, Math.min(400, manualNudgeMs + deltaMs));
+    flashIr(`TRK ${next >= 0 ? `+${next}` : next}MS`);
     setManualNudgeMs(next);
     syncSettingsRef.current.manualNudgeMs = next;
     if (masterRef.current.isPlaying) {
@@ -213,37 +248,44 @@ function ControlPhoneInner() {
   };
 
   const sendReaction = (emoji: string) => {
-    flashIr();
+    flashIr(`ENVIADO ${emoji}`);
     transportRef.current?.sendCommand({ type: "REACTION", emoji, senderName: name, id: `${clientId}-${Date.now()}` });
   };
 
   const sendRemote = (action: "PLAY" | "PAUSE" | "RESET") => {
-    flashIr();
+    flashIr(`TV: ${action}`);
     transportRef.current?.sendCommand({ type: "REMOTE_CONTROL", action, senderName: name });
   };
 
   return (
     <main className="remote-stage">
       <div className="remote-body">
-        {/* Emisor infrarrojo superior + marca retro */}
         <div className="ir-header">
-          <span style={{ fontSize: "0.75rem", letterSpacing: "0.18em", color: "#9da4b8" }}>EKO RM-89</span>
+          <span style={{ fontSize: "0.78rem", letterSpacing: "0.18em", color: "#a4abc0" }}>
+            EKO RM-89 · {connected ? (transportMode === "supabase" ? "ONLINE" : "LOCAL") : "OFF"}
+          </span>
           <div className={`ir-led ${irBlink ? "blink" : ""}`} title="Señal IR" />
         </div>
 
-        {/* Pantalla LCD monocromática retro */}
         <div className="remote-lcd">
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.05rem" }}>
             <span>CH 03 · {roomCode}</span>
             <span>{connected ? (focusActive ? "FOCUS ON" : "NO SIGNAL") : "STANDBY"}</span>
           </div>
-          <div style={{ fontSize: "1.4rem", lineHeight: 1.05 }}>
-            {!connected && "PRESIONA POWER"}
-            {connected && playbackState === "waiting" && "READY · WAIT TV"}
-            {connected && playbackState === "scheduled" && "TRACKING SYNC…"}
-            {connected && playbackState === "playing" && "PLAY ▶ IN SYNC"}
-            {connected && playbackState === "paused" && "PAUSE ❚❚"}
-            {connected && playbackState === "focus-paused" && "PAUSED · FOCUS"}
+          <div style={{ fontSize: "1.45rem", lineHeight: 1.08 }}>
+            {lastActionMsg
+              ? lastActionMsg
+              : !connected
+                ? "PRESIONA POWER"
+                : playbackState === "waiting"
+                  ? "READY · WAIT TV"
+                  : playbackState === "scheduled"
+                    ? "TRACKING SYNC…"
+                    : playbackState === "playing"
+                      ? "PLAY ▶ IN SYNC"
+                      : playbackState === "paused"
+                        ? "PAUSE ❚❚"
+                        : "PAUSED · FOCUS"}
           </div>
           <div style={{ fontSize: "0.95rem", opacity: 0.85 }}>
             RTT {rttMs}MS · BT {btLatencyMs}MS · TRK {manualNudgeMs >= 0 ? `+${manualNudgeMs}` : manualNudgeMs}MS
@@ -252,54 +294,56 @@ function ControlPhoneInner() {
 
         {!connected ? (
           <div style={{ display: "grid", gap: 12 }}>
-            <label style={{ display: "grid", gap: 4 }}>
+            <label style={{ display: "grid", gap: 5 }}>
               <span className="remote-section-label" style={{ textAlign: "left" }}>ALIAS EN TV</span>
               <input className="r-input" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <button className="r-btn r-btn-power" onClick={handleConnect} disabled={loadingAudio}>
+            <button type="button" className="r-btn r-btn-power" onClick={handleConnect} disabled={loadingAudio}>
               {loadingAudio ? "CALIBRANDO CINTA…" : "⏻ POWER / CONECTAR AUDÍFONOS"}
             </button>
           </div>
         ) : (
           <>
-            <button className="r-btn r-btn-power on" disabled>
-              ⏻ AUDÍFONOS CONECTADOS {usingDemoAudio ? "(DEMO)" : "(VHS)"}
-            </button>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+              <button type="button" className="r-btn r-btn-power on" disabled style={{ minHeight: 48, fontSize: "0.82rem" }}>
+                ⏻ CONECTADO {usingDemoAudio ? "(DEMO)" : "(VHS)"}
+              </button>
+              <button type="button" className="r-btn" onClick={playTestBeep} style={{ padding: "0 14px" }}>
+                🔊 TEST
+              </button>
+            </div>
 
-            {/* Tracking VHS (ajuste fino de sincronía Bluetooth) */}
             <div style={{ display: "grid", gap: 6 }}>
-              <span className="remote-section-label">TRACKING (AJUSTE SINCRONÍA)</span>
+              <span className="remote-section-label">CONTROL VCR (MANDA A LA TV)</span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <button className="r-btn" onClick={() => adjustNudge(-50)}>◀ −50</button>
-                <button className="r-btn" onClick={() => adjustNudge(-manualNudgeMs)}>AUTO</button>
-                <button className="r-btn" onClick={() => adjustNudge(50)}>+50 ▶</button>
+                <button type="button" className="r-btn r-btn-blue" onClick={() => sendRemote("PLAY")}>▶ PLAY</button>
+                <button type="button" className="r-btn" onClick={() => sendRemote("PAUSE")}>❚❚ PAUSE</button>
+                <button type="button" className="r-btn r-btn-power" style={{ borderRadius: 12, minHeight: 48, padding: "10px 8px" }} onClick={() => sendRemote("RESET")}>■ STOP</button>
               </div>
             </div>
 
-            {/* Botones de color tipo teletexto / VCR para reacciones en pantalla */}
             <div style={{ display: "grid", gap: 6 }}>
               <span className="remote-section-label">SEÑAL A PANTALLA TV</span>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-                <button className="r-btn r-btn-blue" onClick={() => sendReaction("🔥")}>🔥</button>
-                <button className="r-btn r-btn-cyan" onClick={() => sendReaction("🎧")}>🎧</button>
-                <button className="r-btn r-btn-magenta" onClick={() => sendReaction("🕺")}>🕺</button>
-                <button className="r-btn" onClick={() => sendReaction("⚡")}>⚡</button>
+                <button type="button" className="r-btn r-btn-blue" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🔥")}>🔥</button>
+                <button type="button" className="r-btn r-btn-cyan" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🎧")}>🎧</button>
+                <button type="button" className="r-btn r-btn-magenta" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("🕺")}>🕺</button>
+                <button type="button" className="r-btn" style={{ fontSize: "1.25rem" }} onClick={() => sendReaction("⚡")}>⚡</button>
               </div>
             </div>
 
-            {/* Botonera física VCR para controlar la TV desde el teléfono */}
-            <div style={{ display: "grid", gap: 6, borderTop: "1px solid #353945", paddingTop: 12 }}>
-              <span className="remote-section-label">CONTROL VCR (MANDA A LA TV)</span>
+            <div style={{ display: "grid", gap: 6, borderTop: "1px solid #353945", paddingTop: 10 }}>
+              <span className="remote-section-label">TRACKING (AJUSTE SINCRONÍA)</span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                <button className="r-btn r-btn-blue" onClick={() => sendRemote("PLAY")}>▶ PLAY</button>
-                <button className="r-btn" onClick={() => sendRemote("PAUSE")}>❚❚ PAUSE</button>
-                <button className="r-btn r-btn-power" style={{ borderRadius: 10, padding: "12px 8px" }} onClick={() => sendRemote("RESET")}>■ STOP</button>
+                <button type="button" className="r-btn" onClick={() => adjustNudge(-50)}>◀ −50</button>
+                <button type="button" className="r-btn" onClick={() => adjustNudge(-manualNudgeMs)}>AUTO</button>
+                <button type="button" className="r-btn" onClick={() => adjustNudge(50)}>+50 ▶</button>
               </div>
             </div>
           </>
         )}
 
-        <div style={{ textAlign: "center", fontSize: "0.65rem", letterSpacing: "0.2em", color: "#686e80", marginTop: 4 }}>
+        <div style={{ textAlign: "center", fontSize: "0.65rem", letterSpacing: "0.2em", color: "#686e80", marginTop: 2 }}>
           VIDEO CASSETTE RECORDER · STEREO HI-FI
         </div>
       </div>

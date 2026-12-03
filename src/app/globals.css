@@ -1,9 +1,6 @@
-/* Estética TV CRT + VHS de los 80s/90s y Control Remoto Físico */
+/* Estética TV CRT + VHS de los 80s/90s (Fullscreen en PC) y Control Remoto Físico (Móvil optimizado) */
 :root {
-  --bg: #050507;
-  --bezel: #18191e;
-  --bezel-hi: #2a2d36;
-  --bezel-lo: #0b0c0f;
+  --bg: #040406;
   --vhs-blue-1: #1a2ed4;
   --vhs-blue-2: #1f5ee6;
   --vhs-cyan: #32d8ea;
@@ -11,138 +8,158 @@
   --osd-white: #f7fbff;
   --led-green: #69ff87;
   --led-red: #ff3131;
-  --remote-body: #23252b;
-  --remote-dark: #14161a;
-  --remote-rubber: #343740;
-  --lcd-bg: #798c72;
-  --lcd-ink: #172116;
+  --lcd-bg: #819679;
+  --lcd-ink: #141f13;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
 
 html, body {
   min-height: 100%;
-  background: radial-gradient(circle at 50% 20%, #151722 0%, #050507 72%);
+  background: #040406;
   color: var(--osd-white);
   font-family: var(--font-mono), "Courier New", monospace;
-  -webkit-font-smoothing: none;
 }
 
-button, input { font: inherit; }
+button, input {
+  font: inherit;
+  touch-action: manipulation;
+}
 
-/* ===================== PANTALLA TV CRT ===================== */
+button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ===================== PANTALLA TV CRT (FULLSCREEN PC) ===================== */
 .tv-room {
-  min-height: 100dvh;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  gap: 16px;
+  background: #050507;
+  padding: 10px;
 }
 
 .crt-cabinet {
   width: 100%;
-  max-width: 1120px;
-  background: linear-gradient(145deg, #272931 0%, #17181d 55%, #0e0f13 100%);
-  border-radius: 30px;
-  padding: 20px 22px 18px;
+  height: 100%;
+  background: linear-gradient(145deg, #25272f 0%, #15161b 55%, #0c0d11 100%);
+  border-radius: 24px;
+  padding: 14px;
   border: 2px solid #353844;
   box-shadow:
-    0 28px 70px rgba(0, 0, 0, 0.85),
     inset 0 2px 3px rgba(255, 255, 255, 0.14),
     inset 0 -6px 14px rgba(0, 0, 0, 0.75);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 14px;
+}
+
+.crt-cabinet.theater {
+  grid-template-columns: 1fr;
+  padding: 8px;
 }
 
 @media (max-width: 860px) {
+  .tv-room {
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
   .crt-cabinet {
+    height: auto;
     grid-template-columns: 1fr;
   }
 }
 
 .crt-bezel-recess {
-  background: #060608;
-  padding: 14px;
-  border-radius: 26px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #050507;
+  padding: 12px;
+  border-radius: 22px;
   box-shadow:
     inset 0 10px 24px rgba(0, 0, 0, 0.95),
-    inset 0 0 0 3px #101116,
-    0 2px 0 rgba(255, 255, 255, 0.08);
+    inset 0 0 0 3px #101116;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .crt-tube {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 38px / 30px;
+  height: 100%;
+  border-radius: 34px / 28px;
   overflow: hidden;
   background: #14229e;
   box-shadow:
     inset 0 0 55px rgba(0, 0, 0, 0.9),
-    0 0 26px rgba(45, 130, 255, 0.28);
+    0 0 28px rgba(45, 130, 255, 0.28);
   isolation: isolate;
 }
 
-/* Fondo azul VHS clásico (inspirado en pantalla azul VCR con bandas cyan/magenta) */
+@media (max-width: 860px) {
+  .crt-tube {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+}
+
 .vhs-bluescreen {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      #1a2ed4 0%,
-      #214be6 24%,
-      #2473ea 45%,
-      #25a8db 62%,
-      #1f5ee6 78%,
-      #24b2d8 100%
-    );
+  background: linear-gradient(
+    180deg,
+    #1a2ed4 0%,
+    #214be6 24%,
+    #2473ea 45%,
+    #25a8db 62%,
+    #1f5ee6 78%,
+    #24b2d8 100%
+  );
   animation: vhs-jitter 0.16s steps(2) infinite;
 }
 
-/* Bandas horizontales de tracking VHS (magenta + cyan + interferencia) */
 .vhs-tracking-bars {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 4;
-  background:
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      transparent 29%,
-      rgba(208, 62, 232, 0.42) 30%,
-      rgba(48, 218, 238, 0.25) 31.5%,
-      transparent 33%,
-      transparent 71%,
-      rgba(208, 62, 232, 0.52) 72.5%,
-      rgba(208, 62, 232, 0.48) 76%,
-      rgba(48, 218, 238, 0.22) 77.5%,
-      transparent 79%,
-      transparent 100%
-    );
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 29%,
+    rgba(208, 62, 232, 0.44) 30%,
+    rgba(48, 218, 238, 0.25) 31.5%,
+    transparent 33%,
+    transparent 71%,
+    rgba(208, 62, 232, 0.54) 72.5%,
+    rgba(208, 62, 232, 0.48) 76%,
+    rgba(48, 218, 238, 0.22) 77.5%,
+    transparent 79%,
+    transparent 100%
+  );
   mix-blend-mode: screen;
   animation: vhs-band-roll 6.5s linear infinite;
 }
 
-.vhs-tracking-bars.strong {
-  opacity: 0.95;
-}
+.vhs-tracking-bars.strong { opacity: 0.95; }
+.vhs-tracking-bars.subtle { opacity: 0.34; }
 
-.vhs-tracking-bars.subtle {
-  opacity: 0.34;
-}
-
-/* Estática granulada / interferencia analógica */
 .crt-noise {
   position: absolute;
   inset: -20%;
   pointer-events: none;
   z-index: 5;
-  opacity: 0.17;
+  opacity: 0.16;
   background-image:
     repeating-radial-gradient(circle at 17% 32%, rgba(255, 255, 255, 0.85) 0 1px, transparent 1px 4px),
     repeating-radial-gradient(circle at 83% 68%, rgba(0, 0, 0, 0.85) 0 1px, transparent 1px 3px);
@@ -150,7 +167,6 @@ button, input { font: inherit; }
   animation: crt-static 0.09s steps(3) infinite;
 }
 
-/* Scanlines CRT + rejilla de fósforo RGB */
 .crt-scanlines {
   position: absolute;
   inset: 0;
@@ -173,7 +189,6 @@ button, input { font: inherit; }
     );
 }
 
-/* Viñeta curva de tubo CRT + brillo sutil de cristal */
 .crt-glass {
   position: absolute;
   inset: 0;
@@ -181,17 +196,16 @@ button, input { font: inherit; }
   z-index: 8;
   border-radius: inherit;
   box-shadow:
-    inset 0 0 80px rgba(0, 0, 0, 0.88),
+    inset 0 0 85px rgba(0, 0, 0, 0.88),
     inset 0 0 16px rgba(0, 0, 0, 0.95);
   background: radial-gradient(
     ellipse at 28% 18%,
-    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.11) 0%,
     rgba(255, 255, 255, 0.02) 34%,
     transparent 60%
   );
 }
 
-/* Video con filtro analógico VHS */
 .crt-video {
   position: relative;
   z-index: 2;
@@ -201,12 +215,11 @@ button, input { font: inherit; }
   filter: contrast(1.16) saturate(1.28) brightness(0.96);
 }
 
-/* OSD clásico de VCR ("PLAY", "CH 03", "SP 00:00:00") */
 .vcr-osd {
   position: absolute;
   inset: 0;
   z-index: 7;
-  padding: 26px 32px;
+  padding: 26px 34px;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -225,25 +238,25 @@ button, input { font: inherit; }
 }
 
 .vcr-play-badge {
-  font-size: clamp(2.8rem, 6vw, 4.8rem);
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
   line-height: 0.95;
 }
 
 .vcr-meta {
-  font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+  font-size: clamp(1.3rem, 2.5vw, 2.1rem);
   line-height: 1.1;
 }
 
-/* Panel lateral físico de la TV (perillas, botones, QR) */
 .tv-side-panel {
   background: linear-gradient(180deg, #1b1d23 0%, #121318 100%);
   border: 1px solid #2e313c;
   border-radius: 18px;
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
+  overflow-y: auto;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
@@ -252,7 +265,7 @@ button, input { font: inherit; }
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid #2b2e38;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 
 .tv-logo {
@@ -271,7 +284,8 @@ button, input { font: inherit; }
 }
 
 .tv-speaker-grille {
-  height: 36px;
+  height: 28px;
+  flex-shrink: 0;
   border-radius: 8px;
   background: repeating-linear-gradient(
     0deg,
@@ -285,13 +299,13 @@ button, input { font: inherit; }
 
 .tv-hw-btn {
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-radius: 8px;
   border: 1px solid #404452;
   background: linear-gradient(180deg, #353844 0%, #22252e 100%);
   color: #eef3ff;
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 3px 0 #0a0b0e, inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -312,49 +326,63 @@ button, input { font: inherit; }
   cursor: not-allowed;
 }
 
-/* ===================== CONTROL REMOTO RETRO 90s ===================== */
+/* Botón flotante para salir de modo teatro */
+.tv-float-bar {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  z-index: 12;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* ===================== CONTROL REMOTO RETRO 90s (MÓVIL OPTIMIZADO) ===================== */
 .remote-stage {
   min-height: 100dvh;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px 14px;
+  padding: 14px 12px max(20px, env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 10%, #1a1d27 0%, #06070a 75%);
 }
 
 .remote-body {
   width: 100%;
-  max-width: 340px;
-  background: linear-gradient(160deg, #2e313a 0%, #1d1f25 55%, #14151a 100%);
-  border-radius: 34px 34px 44px 44px;
-  padding: 18px 20px 26px;
-  border: 2px solid #3c404d;
+  max-width: 380px;
+  background: linear-gradient(160deg, #313540 0%, #1d2027 52%, #13151a 100%);
+  border-radius: 30px 30px 40px 40px;
+  padding: 18px 18px 24px;
+  border: 2px solid #444959;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.85),
-    inset 0 2px 4px rgba(255, 255, 255, 0.14),
-    inset 0 -10px 20px rgba(0, 0, 0, 0.7);
+    0 24px 60px rgba(0, 0, 0, 0.88),
+    inset 0 2px 4px rgba(255, 255, 255, 0.16),
+    inset 0 -10px 20px rgba(0, 0, 0, 0.72);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .ir-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 4px;
 }
 
 .ir-led {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: #3a0b0b;
-  border: 2px solid #111;
+  background: #3d0c0c;
+  border: 2px solid #101114;
   transition: all 0.08s ease;
 }
 
 .ir-led.blink {
   background: #ff2c2c;
-  box-shadow: 0 0 16px #ff2c2c, 0 0 4px #fff;
+  box-shadow: 0 0 18px #ff2c2c, 0 0 4px #fff;
 }
 
 .remote-lcd {
@@ -362,80 +390,75 @@ button, input { font: inherit; }
   color: var(--lcd-ink);
   border-radius: 10px;
   padding: 10px 12px;
-  border: 3px solid #121418;
+  border: 3px solid #101216;
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45);
   font-family: var(--font-osd), monospace;
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
 
 .remote-section-label {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8f95a6;
+  color: #9ba2b4;
   text-align: center;
 }
 
 .r-btn {
+  min-height: 48px;
   border: none;
-  border-radius: 10px;
-  padding: 12px 8px;
-  background: linear-gradient(180deg, #434754 0%, #2b2e37 100%);
-  color: #f3f6ff;
-  font-size: 0.82rem;
+  border-radius: 12px;
+  padding: 12px 10px;
+  background: linear-gradient(180deg, #474c5b 0%, #2c303a 100%);
+  color: #f4f7ff;
+  font-size: 0.86rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
   box-shadow:
-    0 4px 0 #111318,
+    0 4px 0 #101217,
     0 6px 10px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22);
-  transition: transform 0.07s ease, box-shadow 0.07s ease;
+    inset 0 1px 1px rgba(255, 255, 255, 0.24);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
 }
 
 .r-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #111318;
+  box-shadow: 0 1px 0 #101217;
 }
 
 .r-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .r-btn-power {
-  background: linear-gradient(180deg, #e63939 0%, #9c1616 100%);
+  min-height: 56px;
+  background: linear-gradient(180deg, #e83b3b 0%, #9b1616 100%);
   border-radius: 999px;
   padding: 14px 16px;
-  font-size: 0.92rem;
+  font-size: 0.96rem;
 }
 
 .r-btn-power.on {
   background: linear-gradient(180deg, #27b357 0%, #146e33 100%);
 }
 
-.r-btn-blue {
-  background: linear-gradient(180deg, #3264f5 0%, #1c3ca3 100%);
-}
-
-.r-btn-cyan {
-  background: linear-gradient(180deg, #229fb8 0%, #116275 100%);
-}
-
-.r-btn-magenta {
-  background: linear-gradient(180deg, #b03cc9 0%, #6d1f80 100%);
-}
+.r-btn-blue { background: linear-gradient(180deg, #3264f5 0%, #1c3ca3 100%); }
+.r-btn-cyan { background: linear-gradient(180deg, #229fb8 0%, #116275 100%); }
+.r-btn-magenta { background: linear-gradient(180deg, #b03cc9 0%, #6d1f80 100%); }
 
 .r-input {
   width: 100%;
+  min-height: 46px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 2px solid #101216;
   background: #14161c;
   color: #eef3ff;
-  font-size: 0.9rem;
+  font-size: 16px; /* evita zoom automático en iOS Safari */
 }
 
 @keyframes vhs-band-roll {

@@ -33,6 +33,8 @@ function TvScreenInner() {
   const [peers, setPeers] = useState<PeerPresence[]>([]);
   const [origin, setOrigin] = useState("");
   const [videoMissing, setVideoMissing] = useState(false);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [status, setStatus] = useState<"idle" | "countdown" | "playing" | "paused">("idle");
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
@@ -43,11 +45,28 @@ function TvScreenInner() {
 
   useEffect(() => {
     setOrigin(window.location.origin);
-    calibrateClock(5).then(({ offsetMs, rttMs: rtt }) => {
+    calibrateClock(4).then(({ offsetMs, rttMs: rtt }) => {
       setClockOffsetMs(offsetMs);
       setRttMs(rtt);
     });
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setTheaterMode(true);
+      } else {
+        await document.exitFullscreen();
+        setTheaterMode(false);
+      }
+    } catch {
+      setTheaterMode((v) => !v);
+    }
+  };
 
   const controlUrl = useMemo(() => {
     if (!origin) return "";
@@ -208,7 +227,6 @@ function TvScreenInner() {
     return () => window.clearInterval(interval);
   }, [status, startAtServerMs, clockOffsetMs, mediaOffsetSec, videoMissing]);
 
-  // Video prueba animado en vivo (barras SMPTE + pulso de beat + interferencia VHS) mientras no subas comercial-tv.mp4
   useEffect(() => {
     if (!videoMissing || (status !== "playing" && status !== "paused")) return;
     let raf = 0;
@@ -221,37 +239,32 @@ function TvScreenInner() {
       const w = canvas.width;
       const h = canvas.height;
       const t = displayTimeSec;
-      const beatPhase = (t * 2) % 1; // 120 BPM
+      const beatPhase = (t * 2) % 1;
       const isDrop = t >= 6;
 
-      // Barras SMPTE
       const barW = w / smpte.length;
       smpte.forEach((col, idx) => {
         ctx.fillStyle = col;
         ctx.fillRect(idx * barW, 0, barW + 1, h * 0.72);
       });
 
-      // Franja inferior analógica
       ctx.fillStyle = "#10121a";
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
-      // Pulso visual sincronizado al beat
       const pulse = Math.max(0, 1 - beatPhase * 3.5);
       if (pulse > 0) {
         ctx.fillStyle = isDrop ? `rgba(201, 247, 45, ${pulse * 0.38})` : `rgba(50, 216, 234, ${pulse * 0.24})`;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Glitch horizontal VHS aleatorio
-      const tearY = ((t * 140) % h);
+      const tearY = (t * 140) % h;
       ctx.fillStyle = "rgba(208, 62, 232, 0.35)";
       ctx.fillRect(0, tearY, w, 12);
       ctx.fillStyle = "rgba(48, 218, 238, 0.25)";
       ctx.fillRect(0, tearY + 12, w, 6);
 
-      // Banner central del video prueba
       ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
-      ctx.fillRect(w * 0.14, h * 0.36, w * 0.72, h * 0.24);
+      ctx.fillRect(w * 0.12, h * 0.36, w * 0.76, h * 0.24);
       ctx.fillStyle = "#f7fbff";
       ctx.font = "bold 28px monospace";
       ctx.textAlign = "center";
@@ -272,7 +285,7 @@ function TvScreenInner() {
 
   return (
     <main className="tv-room">
-      <div className="crt-cabinet">
+      <div className={`crt-cabinet ${theaterMode ? "theater" : ""}`}>
         <div className="crt-bezel-recess">
           <div className="crt-tube">
             {showBlueScreen && <div className="vhs-bluescreen" />}
@@ -319,10 +332,10 @@ function TvScreenInner() {
               </div>
 
               {status === "idle" && (
-                <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.6rem, 3vw, 2.4rem)" }}>
+                <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.6rem, 3vw, 2.6rem)" }}>
                   CONECTA TUS AUDÍFONOS CON EL QR
                   <br />
-                  PRESIONA PLAY PARA VER PRUEBA VHS
+                  PRESIONA PLAY EN LA TV O EN TU CONTROL
                 </div>
               )}
 
@@ -338,7 +351,7 @@ function TvScreenInner() {
                   {unfocusedPhones > 0 ? ` · ⚠ ${unfocusedPhones} SIN ENFOQUE` : ""}
                 </div>
                 {reactions.length > 0 && (
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 10 }}>
                     {reactions.map((r) => (
                       <span key={r.id} className="vcr-text vcr-meta">
                         {r.emoji} {r.senderName}
@@ -348,64 +361,83 @@ function TvScreenInner() {
                 )}
               </div>
             </div>
+
+            {/* Mini QR + botón volver cuando está en Pantalla Completa / Modo Teatro */}
+            {theaterMode && (
+              <div className="tv-float-bar">
+                {controlUrl && (
+                  <div style={{ background: "#fff", padding: 6, borderRadius: 8, border: "2px solid #000" }}>
+                    <QRCodeSVG value={controlUrl} size={68} />
+                  </div>
+                )}
+                <button className="tv-hw-btn" style={{ width: "auto", alignSelf: "flex-end" }} onClick={toggleFullscreen}>
+                  {isFullscreen ? "SALIR FULLSCREEN" : "MOSTRAR PANEL"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <aside className="tv-side-panel">
-          <div className="tv-brand-plate">
-            <span className="tv-logo">EKO-TV</span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9da4b8" }}>
-              <span className="power-led" />
-              {transportMode === "supabase" ? "ON AIR" : "LOCAL"}
-            </span>
-          </div>
-
-          <div style={{ display: "grid", justifyItems: "center", gap: 8, textAlign: "center" }}>
-            <div style={{ background: "#fff", padding: 10, borderRadius: 10, border: "3px solid #090a0d" }}>
-              {controlUrl ? <QRCodeSVG value={controlUrl} size={168} /> : <div style={{ width: 168, height: 168 }} />}
+        {!theaterMode && (
+          <aside className="tv-side-panel">
+            <div className="tv-brand-plate">
+              <span className="tv-logo">EKO-TV</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9da4b8" }}>
+                <span className="power-led" />
+                {transportMode === "supabase" ? "ONLINE" : "LOCAL"}
+              </span>
             </div>
-            <span style={{ fontSize: "0.72rem", color: "#9da4b8" }}>
-              ESCANEA PARA USAR TU TELÉFONO COMO CONTROL + AUDÍFONOS
-            </span>
-          </div>
 
-          <div style={{ display: "grid", gap: 8 }}>
-            <button className="tv-hw-btn primary" onClick={triggerPlay} disabled={status === "playing" || status === "countdown"}>
-              ▶ PLAY SINCRONIZADO
-            </button>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              <button className="tv-hw-btn" onClick={triggerPause} disabled={status !== "playing" && status !== "countdown"}>
-                ❚❚ PAUSE
+            <div style={{ display: "grid", justifyItems: "center", gap: 6, textAlign: "center" }}>
+              <div style={{ background: "#fff", padding: 8, borderRadius: 10, border: "3px solid #090a0d" }}>
+                {controlUrl ? <QRCodeSVG value={controlUrl} size={154} /> : <div style={{ width: 154, height: 154 }} />}
+              </div>
+              <span style={{ fontSize: "0.7rem", color: "#9da4b8" }}>
+                ESCANEA CON TU TELÉFONO
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gap: 7 }}>
+              <button className="tv-hw-btn primary" onClick={triggerPlay} disabled={status === "playing" || status === "countdown"}>
+                ▶ PLAY SINCRONIZADO
               </button>
-              <button className="tv-hw-btn" onClick={triggerReset}>
-                ■ STOP
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
+                <button className="tv-hw-btn" onClick={triggerPause} disabled={status !== "playing" && status !== "countdown"}>
+                  ❚❚ PAUSE
+                </button>
+                <button className="tv-hw-btn" onClick={triggerReset}>
+                  ■ STOP
+                </button>
+              </div>
+              <button className="tv-hw-btn" onClick={toggleFullscreen}>
+                ⛶ PANTALLA COMPLETA
               </button>
             </div>
-          </div>
 
-          <div style={{ fontSize: "0.74rem", color: "#a5acc0", display: "grid", gap: 6 }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>CONTROLES ({phonePeers.length})</span>
-              <span>RTT {rttMs}ms</span>
+            <div style={{ fontSize: "0.74rem", color: "#a5acc0", display: "grid", gap: 5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>CONTROLES ({phonePeers.length})</span>
+                <span>RTT {rttMs}ms</span>
+              </div>
+              <div style={{ maxHeight: 76, overflowY: "auto", display: "grid", gap: 4 }}>
+                {phonePeers.length === 0 ? (
+                  <span style={{ opacity: 0.65 }}>Esperando señal de controles…</span>
+                ) : (
+                  phonePeers.map((p) => (
+                    <div key={p.clientId} style={{ display: "flex", justifyContent: "space-between", background: "#0d0e13", padding: "4px 8px", borderRadius: 6 }}>
+                      <span>{p.name}</span>
+                      <span style={{ color: !p.focusActive ? "#ff4d4d" : "#69ff87" }}>
+                        {!p.focusActive ? "OUT" : p.ready ? "SYNC" : "..."}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-            <div style={{ maxHeight: 84, overflowY: "auto", display: "grid", gap: 4 }}>
-              {phonePeers.length === 0 ? (
-                <span style={{ opacity: 0.65 }}>Esperando señal de controles…</span>
-              ) : (
-                phonePeers.map((p) => (
-                  <div key={p.clientId} style={{ display: "flex", justifyContent: "space-between", background: "#0d0e13", padding: "4px 8px", borderRadius: 6 }}>
-                    <span>{p.name}</span>
-                    <span style={{ color: !p.focusActive ? "#ff4d4d" : "#69ff87" }}>
-                      {!p.focusActive ? "OUT" : p.ready ? "SYNC" : "..."}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
 
-          <div className="tv-speaker-grille" />
-        </aside>
+            <div className="tv-speaker-grille" />
+          </aside>
+        )}
       </div>
     </main>
   );
