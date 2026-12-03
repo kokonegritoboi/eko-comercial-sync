@@ -22,6 +22,7 @@ function TvScreenInner() {
   const roomCode = (searchParams.get("room") || "EKO-LIVE").toUpperCase();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const transportRef = useRef<ReturnType<typeof connectRoomTransport> | null>(null);
   const startTimerRef = useRef<number | null>(null);
 
@@ -200,24 +201,83 @@ function TvScreenInner() {
           setDisplayTimeSec(videoRef.current.currentTime);
         } else {
           const elapsed = Math.max(0, (nowServer - startAtServerMs) / 1000) + mediaOffsetSec;
-          setDisplayTimeSec(Math.min(DEMO_DURATION_SEC, elapsed));
+          setDisplayTimeSec(elapsed % DEMO_DURATION_SEC);
         }
       }
-    }, 60);
+    }, 50);
     return () => window.clearInterval(interval);
   }, [status, startAtServerMs, clockOffsetMs, mediaOffsetSec, videoMissing]);
 
-  const showBlueScreen = status === "idle" || status === "countdown" || videoMissing;
+  // Video prueba animado en vivo (barras SMPTE + pulso de beat + interferencia VHS) mientras no subas comercial-tv.mp4
+  useEffect(() => {
+    if (!videoMissing || (status !== "playing" && status !== "paused")) return;
+    let raf = 0;
+    const smpte = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
+    const draw = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const t = displayTimeSec;
+      const beatPhase = (t * 2) % 1; // 120 BPM
+      const isDrop = t >= 6;
+
+      // Barras SMPTE
+      const barW = w / smpte.length;
+      smpte.forEach((col, idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(idx * barW, 0, barW + 1, h * 0.72);
+      });
+
+      // Franja inferior analógica
+      ctx.fillStyle = "#10121a";
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+      // Pulso visual sincronizado al beat
+      const pulse = Math.max(0, 1 - beatPhase * 3.5);
+      if (pulse > 0) {
+        ctx.fillStyle = isDrop ? `rgba(201, 247, 45, ${pulse * 0.38})` : `rgba(50, 216, 234, ${pulse * 0.24})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Glitch horizontal VHS aleatorio
+      const tearY = ((t * 140) % h);
+      ctx.fillStyle = "rgba(208, 62, 232, 0.35)";
+      ctx.fillRect(0, tearY, w, 12);
+      ctx.fillStyle = "rgba(48, 218, 238, 0.25)";
+      ctx.fillRect(0, tearY + 12, w, 6);
+
+      // Banner central del video prueba
+      ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
+      ctx.fillRect(w * 0.14, h * 0.36, w * 0.72, h * 0.24);
+      ctx.fillStyle = "#f7fbff";
+      ctx.font = "bold 28px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(isDrop ? "EKO VHS // DROP EN AUDÍFONOS" : "EKO TV // VIDEO PRUEBA SINCRONIZADO", w / 2, h * 0.47);
+      ctx.font = "20px monospace";
+      ctx.fillStyle = isDrop ? "#c9f72d" : "#32d8ea";
+      ctx.fillText(`TIMECODE ${t.toFixed(2)}s · ${isDrop ? "BEAT FUERTE ACTIVO" : "INTRO (DROP EN 6.0s)"}`, w / 2, h * 0.54);
+
+      if (status === "playing") {
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [videoMissing, status, displayTimeSec]);
+
+  const showBlueScreen = status === "idle" || status === "countdown";
 
   return (
     <main className="tv-room">
       <div className="crt-cabinet">
-        {/* Tubo CRT curvo 4:3 */}
         <div className="crt-bezel-recess">
           <div className="crt-tube">
             {showBlueScreen && <div className="vhs-bluescreen" />}
 
-            {!videoMissing && (
+            {!videoMissing ? (
               <video
                 ref={videoRef}
                 src="/media/comercial-tv.mp4"
@@ -228,15 +288,21 @@ function TvScreenInner() {
                 className="crt-video"
                 style={{ opacity: status === "playing" || status === "paused" ? 1 : 0 }}
               />
+            ) : (
+              <canvas
+                ref={canvasRef}
+                width={640}
+                height={480}
+                className="crt-video"
+                style={{ opacity: status === "playing" || status === "paused" ? 1 : 0 }}
+              />
             )}
 
-            {/* Bandas VHS magenta/cyan + estática + scanlines + cristal curvo */}
             <div className={`vhs-tracking-bars ${showBlueScreen ? "strong" : "subtle"}`} />
             <div className="crt-noise" />
             <div className="crt-scanlines" />
             <div className="crt-glass" />
 
-            {/* OSD estilo VCR ("PLAY", "CH 03", "SP 00:00:00") */}
             <div className="vcr-osd">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div className="vcr-text vcr-play-badge">
@@ -256,7 +322,7 @@ function TvScreenInner() {
                 <div className="vcr-text vcr-meta" style={{ textAlign: "center", fontSize: "clamp(1.6rem, 3vw, 2.4rem)" }}>
                   CONECTA TUS AUDÍFONOS CON EL QR
                   <br />
-                  AUTO TRACKING LISTO
+                  PRESIONA PLAY PARA VER PRUEBA VHS
                 </div>
               )}
 
@@ -285,7 +351,6 @@ function TvScreenInner() {
           </div>
         </div>
 
-        {/* Panel físico lateral del televisor (QR + controles + lista) */}
         <aside className="tv-side-panel">
           <div className="tv-brand-plate">
             <span className="tv-logo">EKO-TV</span>
