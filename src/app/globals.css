@@ -581,3 +581,23 @@ button {
   66% { transform: translate(1.5%, -2%); }
   100% { transform: translate(-1%, 1%); }
 }
+
+
+/* En teléfonos, el control remoto ocupa el 100% de la pantalla de borde a borde */
+@media (max-width: 540px) {
+  .remote-stage {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .remote-body {
+    max-width: none !important;
+    width: 100%;
+    min-height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    justify-content: space-between;
+  }
+}
