@@ -3,7 +3,7 @@ export interface ClockCalibration {
   rttMs: number;
 }
 
-export async function calibrateClock(samples = 4): Promise<ClockCalibration> {
+export async function calibrateClock(samples = 5): Promise<ClockCalibration> {
   const results: ClockCalibration[] = [];
 
   for (let i = 0; i < samples; i++) {
@@ -59,6 +59,73 @@ export function getAudioOutputLatencySec(ctx: AudioContext): number {
     return anyCtx.baseLatency;
   }
   return 0;
+}
+
+export function detectOutputLatencyMs(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return 0;
+    const ctx = new AudioCtx();
+    const sec = getAudioOutputLatencySec(ctx);
+    ctx.close().catch(() => {});
+    return Math.round(Math.min(0.45, Math.max(0, sec)) * 1000);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Ajuste gradual de velocidad para absorber desfases entre 45 ms y 350 ms sin saltos ni glitches.
+ * driftMs > 0 significa que el audio local va adelantado respecto a la TV -> frenar ligeramente.
+ * driftMs < 0 significa que el audio local va atrasado respecto a la TV -> acelerar ligeramente.
+ */
+export function computeSyncPlaybackRate(driftMs: number): number {
+  if (Math.abs(driftMs) <= 45) return 1.0;
+  const delta = Math.max(-0.04, Math.min(0.04, -driftMs / 4500));
+  return Number((1 + delta).toFixed(4));
+}
+
+/**
+ * Genera un WAV PCM16 de 8 s con dither inaudible (-84 dB, muestras +-2 no nulas)
+ * para que iOS/Android mantengan activa la sesión de audio al bloquear la pantalla.
+ */
+export function createKeepAliveWavUrl(durationSec = 8): string {
+  const sampleRate = 8000;
+  const numSamples = sampleRate * durationSec;
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const sample = i % 2 === 0 ? 2 : -2;
+    view.setInt16(44 + i * 2, sample, true);
+  }
+
+  const blob = new Blob([buffer], { type: "audio/wav" });
+  return URL.createObjectURL(blob);
 }
 
 export function createDemoBeatBuffer(ctx: AudioContext, durationSec = 15): AudioBuffer {
