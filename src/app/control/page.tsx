@@ -2,7 +2,14 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { calibrateClock, createDemoBeatBuffer, getServerNow } from "@/lib/syncClock";
+import {
+  calibrateClock,
+  computeSyncPlaybackRate,
+  createDemoBeatBuffer,
+  createKeepAliveWavUrl,
+  detectOutputLatencyMs,
+  getServerNow,
+} from "@/lib/syncClock";
 import { connectRoomTransport } from "@/lib/roomTransport";
 import { checkExistingRoomMedia } from "@/lib/mediaStorage";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
@@ -15,13 +22,27 @@ const QUICK_PICKER_EMOJIS = [
   "🤩", "😈", "👑", "⚡", "🫶",
 ];
 
+const VISUALLY_HIDDEN_AUDIO_STYLE: React.CSSProperties = {
+  position: "fixed",
+  bottom: 0,
+  left: 0,
+  width: 1,
+  height: 1,
+  opacity: 0.001,
+  pointerEvents: "none",
+};
+
 function ControlPhoneInner() {
   const searchParams = useSearchParams();
   const roomCode = (searchParams.get("room") || "EKO-LIVE").toUpperCase();
 
-  // Audio HTML nativo (funciona en iOS incluso en modo silencio y soporta MP3/M4A/WAV al 100%)
+  // Audio HTML nativo montado en 1x1px opacity 0.001 (sin display:none) para seguir sonando con pantalla bloqueada
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
-  // Fallback Web Audio solo para el beat demo si no se ha subido audio real
+  // Ancla WAV de 8 s con dither inaudible (-84 dB) para mantener viva la sesión de audio del OS al bloquear
+  const keepAliveAudioRef = useRef<HTMLAudioElement | null>(null);
+  const keepAliveUrlRef = useRef<string | null>(null);
+
+  // Fallback Web Audio solo para el beat demo si aún no se sube audio real
   const demoCtxRef = useRef<AudioContext | null>(null);
   const demoBufRef = useRef<AudioBuffer | null>(null);
   const demoSrcRef = useRef<AudioBufferSourceNode | null>(null);
@@ -41,8 +62,9 @@ function ControlPhoneInner() {
 
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [rttMs, setRttMs] = useState(0);
+  const [btLatencyMs, setBtLatencyMs] = useState(0);
   const [focusActive, setFocusActive] = useState(true);
-  const [playbackState, setPlaybackState] = useState<"waiting" | "scheduled" | "playing" | "paused" | "focus-paused">("waiting");
+  const [playbackState, setPlaybackState] = useState<"waiting" | "scheduled" | "playing" | "paused">("waiting");
 
   // Reacciones personalizables (de caca a fuego; mantener presionado para cambiar emoji)
   const [emojis, setEmojis] = useState<string[]>(DEFAULT_EMOJIS);
@@ -50,8 +72,9 @@ function ControlPhoneInner() {
   const [customEmojiInput, setCustomEmojiInput] = useState("");
 
   const masterRef = useRef({ isPlaying: false, startAtServerMs: 0, mediaOffsetSec: 0 });
-  const syncRefs = useRef({ clockOffsetMs, focusActive, audioUrl });
-  syncRefs.current = { clockOffsetMs, focusActive, audioUrl };
+  const lastCmdKeyRef = useRef<string>("");
+  const syncRefs = useRef({ clockOffsetMs, btLatencyMs, audioUrl });
+  syncRefs.current = { clockOffsetMs, btLatencyMs, audioUrl };
 
   useEffect(() => {
     try {
@@ -64,6 +87,56 @@ function ControlPhoneInner() {
       // ignore
     }
   }, []);
+
+  // Prepara el WAV keep-alive con dither inaudible para iOS/Android en pantalla bloqueada
+  useEffect(() => {
+    const url = createKeepAliveWavUrl(8);
+    keepAliveUrlRef.current = url;
+    if (keepAliveAudioRef.current) {
+      keepAliveAudioRef.current.src = url;
+      keepAliveAudioRef.current.volume = 1;
+    }
+    return () => {
+      if (keepAliveAudioRef.current) {
+        keepAliveAudioRef.current.pause();
+        keepAliveAudioRef.current.removeAttribute("src");
+      }
+      URL.revokeObjectURL(url);
+      keepAliveUrlRef.current = null;
+    };
+  }, []);
+
+  const startKeepAlive = useCallback(() => {
+    const ka = keepAliveAudioRef.current;
+    if (!ka) return;
+    if (!ka.src && keepAliveUrlRef.current) {
+      ka.src = keepAliveUrlRef.current;
+    }
+    ka.volume = 1;
+    ka.muted = false;
+    if (ka.paused) {
+      ka.play().catch(() => {});
+    }
+  }, []);
+
+  const updateMediaSession = useCallback(
+    (state: "playing" | "paused" | "none") => {
+      if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+      try {
+        if (typeof MediaMetadata !== "undefined") {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: "EKO · Sin Pantallas",
+            artist: `Sala ${roomCode}`,
+            album: "Audio sincronizado en vivo",
+          });
+        }
+        navigator.mediaSession.playbackState = state;
+      } catch {
+        // ignore
+      }
+    },
+    [roomCode]
+  );
 
   const flashIr = (msg?: string) => {
     setIrBlink(true);
@@ -88,6 +161,7 @@ function ControlPhoneInner() {
     }
     if (htmlAudioRef.current) {
       htmlAudioRef.current.pause();
+      htmlAudioRef.current.playbackRate = 1;
     }
     if (demoSrcRef.current) {
       try {
@@ -98,37 +172,42 @@ function ControlPhoneInner() {
       }
       demoSrcRef.current = null;
     }
+    updateMediaSession("paused");
+  }, [updateMediaSession]);
+
+  const computeTargetSec = useCallback((startAtServerMs: number, mediaOffsetSec: number) => {
+    const nowServer = getServerNow(syncRefs.current.clockOffsetMs);
+    const elapsedSec = (nowServer - startAtServerMs + syncRefs.current.btLatencyMs) / 1000;
+    return Math.max(0, mediaOffsetSec + elapsedSec);
   }, []);
 
   const scheduleSyncedAudio = useCallback(
     (startAtServerMs: number, mediaOffsetSec: number) => {
       stopAllAudio();
-      if (!syncRefs.current.focusActive) {
-        setPlaybackState("focus-paused");
-        return;
-      }
 
       const nowServer = getServerNow(syncRefs.current.clockOffsetMs);
-      const delayMs = startAtServerMs - nowServer;
+      const delayMs = startAtServerMs - nowServer - syncRefs.current.btLatencyMs;
       const currentAudioUrl = syncRefs.current.audioUrl;
 
       const startNow = (offsetSec: number) => {
-        if (!syncRefs.current.focusActive) return;
+        startKeepAlive();
 
-        // 1) Si hay audio subido (o /media/comercial-audifonos.mp3), reproducir con <audio> nativo al 100%
+        // 1) Audio subido: reproducir con <audio> nativo al 100% (soporta pantalla bloqueada)
         if (currentAudioUrl && htmlAudioRef.current) {
           const el = htmlAudioRef.current;
           el.volume = 1;
           el.muted = false;
+          el.playbackRate = 1;
           if (el.src !== currentAudioUrl) {
             el.src = currentAudioUrl;
             el.load();
           }
-          const safeOffset = Number.isFinite(el.duration) && el.duration > 0
-            ? Math.min(Math.max(0, offsetSec), Math.max(0, el.duration - 0.1))
-            : Math.max(0, offsetSec);
 
           const doPlay = () => {
+            const safeOffset =
+              Number.isFinite(el.duration) && el.duration > 0
+                ? Math.min(Math.max(0, offsetSec), Math.max(0, el.duration - 0.1))
+                : Math.max(0, offsetSec);
             try {
               el.currentTime = safeOffset;
             } catch {
@@ -139,10 +218,12 @@ function ControlPhoneInner() {
                 setAudioUnlocked(true);
                 setNeedsTapToPlay(false);
                 setPlaybackState("playing");
+                updateMediaSession("playing");
               })
               .catch(() => {
                 setNeedsTapToPlay(true);
                 setPlaybackState("paused");
+                updateMediaSession("paused");
               });
           };
 
@@ -160,7 +241,9 @@ function ControlPhoneInner() {
 
         // 2) Fallback: beat demo sintetizado si aún no suben audio real
         try {
-          const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
           if (!demoCtxRef.current) demoCtxRef.current = new AudioCtx();
           const ctx = demoCtxRef.current;
           ctx.resume().catch(() => {});
@@ -173,6 +256,7 @@ function ControlPhoneInner() {
           demoSrcRef.current = src;
           setPlaybackState("playing");
           setNeedsTapToPlay(ctx.state === "suspended");
+          updateMediaSession("playing");
         } catch {
           setNeedsTapToPlay(true);
         }
@@ -184,15 +268,47 @@ function ControlPhoneInner() {
           startNow(mediaOffsetSec);
         }, delayMs);
       } else {
-        const elapsedSec = mediaOffsetSec + Math.abs(delayMs) / 1000;
-        startNow(elapsedSec);
+        const targetSec = computeTargetSec(startAtServerMs, mediaOffsetSec);
+        startNow(targetSec);
       }
     },
-    [stopAllAudio]
+    [computeTargetSec, startKeepAlive, stopAllAudio, updateMediaSession]
   );
 
-  // Desbloquea el audio del teléfono con CUALQUIER toque en pantalla y re-sincroniza si la TV ya está tocando
+  // Corrección suave de desfase cada 1.2 s (sin saltos ni glitches; solo seek si el desfase > 350 ms)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!masterRef.current.isPlaying) return;
+      const el = htmlAudioRef.current;
+      if (!el || !syncRefs.current.audioUrl || el.paused || el.readyState < 2) return;
+
+      const targetSec = computeTargetSec(
+        masterRef.current.startAtServerMs,
+        masterRef.current.mediaOffsetSec
+      );
+      if (Number.isFinite(el.duration) && el.duration > 0 && targetSec >= el.duration - 0.15) {
+        return;
+      }
+
+      const driftMs = (el.currentTime - targetSec) * 1000;
+      if (Math.abs(driftMs) > 350) {
+        try {
+          el.currentTime = targetSec;
+          el.playbackRate = 1;
+        } catch {
+          // ignore
+        }
+      } else {
+        el.playbackRate = computeSyncPlaybackRate(driftMs);
+      }
+    }, 1200);
+
+    return () => window.clearInterval(id);
+  }, [computeTargetSec]);
+
+  // Desbloquea el audio del teléfono y activa el keep-alive con CUALQUIER toque en pantalla
   const unlockPhoneAudio = useCallback(() => {
+    startKeepAlive();
     if (!audioUnlocked) {
       setAudioUnlocked(true);
       setNeedsTapToPlay(false);
@@ -220,13 +336,29 @@ function ControlPhoneInner() {
     if (masterRef.current.isPlaying && (needsTapToPlay || playbackState !== "playing")) {
       scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
     }
-  }, [audioUnlocked, needsTapToPlay, playbackState, scheduleSyncedAudio]);
+  }, [audioUnlocked, needsTapToPlay, playbackState, scheduleSyncedAudio, startKeepAlive]);
 
-  // Conexión, calibración NTP y precarga de audio AUTOMÁTICAS al abrir la página
+  // Controles desde pantalla bloqueada (Media Session)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.setActionHandler("play", () => {
+        startKeepAlive();
+        if (masterRef.current.isPlaying) {
+          scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
+        }
+      });
+    } catch {
+      // ignore
+    }
+  }, [scheduleSyncedAudio, startKeepAlive]);
+
+  // Conexión, calibración NTP (5 pings), latencia Bluetooth y precarga de audio AUTOMÁTICAS
   useEffect(() => {
     let active = true;
+    setBtLatencyMs(detectOutputLatencyMs());
 
-    Promise.all([calibrateClock(4), checkExistingRoomMedia(roomCode)]).then(([cal, existing]) => {
+    Promise.all([calibrateClock(5), checkExistingRoomMedia(roomCode)]).then(([cal, existing]) => {
       if (!active) return;
       setClockOffsetMs(cal.offsetMs);
       setRttMs(cal.rttMs);
@@ -254,6 +386,11 @@ function ControlPhoneInner() {
       onPeersChange: () => {},
       onCommand: (cmd: SyncCommand) => {
         if (cmd.type === "PLAY_AT") {
+          const cmdKey = `PLAY:${cmd.startAtServerMs}:${cmd.mediaOffsetSec}`;
+          if (lastCmdKeyRef.current === cmdKey && htmlAudioRef.current && !htmlAudioRef.current.paused) {
+            return;
+          }
+          lastCmdKeyRef.current = cmdKey;
           masterRef.current = {
             isPlaying: true,
             startAtServerMs: cmd.startAtServerMs,
@@ -261,10 +398,12 @@ function ControlPhoneInner() {
           };
           scheduleSyncedAudio(cmd.startAtServerMs, cmd.mediaOffsetSec);
         } else if (cmd.type === "PAUSE") {
+          lastCmdKeyRef.current = `PAUSE:${cmd.mediaOffsetSec}`;
           masterRef.current = { isPlaying: false, startAtServerMs: 0, mediaOffsetSec: cmd.mediaOffsetSec };
           stopAllAudio();
           setPlaybackState("paused");
         } else if (cmd.type === "RESET") {
+          lastCmdKeyRef.current = "RESET";
           masterRef.current = { isPlaying: false, startAtServerMs: 0, mediaOffsetSec: 0 };
           stopAllAudio();
           setPlaybackState("waiting");
@@ -291,7 +430,7 @@ function ControlPhoneInner() {
     };
   }, [clientId, name, roomCode, scheduleSyncedAudio, stopAllAudio]);
 
-  // Modo Enfoque: pausa si salen de la pestaña y re-sincroniza automático al volver
+  // Pantalla bloqueada / cambio de pestaña: NO detener el audio; al volver solo corregir si hubo desfase real
   useEffect(() => {
     const onVisibilityChange = () => {
       const visible = document.visibilityState === "visible";
@@ -307,16 +446,42 @@ function ControlPhoneInner() {
       });
 
       if (!visible) {
-        stopAllAudio();
-        if (masterRef.current.isPlaying) setPlaybackState("focus-paused");
-      } else if (masterRef.current.isPlaying) {
-        scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
+        if (masterRef.current.isPlaying) {
+          startKeepAlive();
+          if (htmlAudioRef.current && htmlAudioRef.current.paused) {
+            htmlAudioRef.current.play().catch(() => {});
+          }
+        }
+      } else {
+        calibrateClock(3).then((cal) => {
+          setClockOffsetMs(cal.offsetMs);
+          setRttMs(cal.rttMs);
+        });
+        if (masterRef.current.isPlaying) {
+          const el = htmlAudioRef.current;
+          if (!el || el.paused) {
+            scheduleSyncedAudio(masterRef.current.startAtServerMs, masterRef.current.mediaOffsetSec);
+          } else {
+            const targetSec = computeTargetSec(
+              masterRef.current.startAtServerMs,
+              masterRef.current.mediaOffsetSec
+            );
+            if (Math.abs(el.currentTime - targetSec) > 0.35) {
+              try {
+                el.currentTime = targetSec;
+                el.playbackRate = 1;
+              } catch {
+                // ignore
+              }
+            }
+          }
+        }
       }
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [clientId, name, rttMs, scheduleSyncedAudio, stopAllAudio]);
+  }, [clientId, computeTargetSec, name, rttMs, scheduleSyncedAudio, startKeepAlive]);
 
   const sendReaction = (emoji: string) => {
     unlockPhoneAudio();
@@ -383,7 +548,9 @@ function ControlPhoneInner() {
 
   return (
     <main className="remote-stage" onPointerDown={unlockPhoneAudio}>
-      <audio ref={htmlAudioRef} playsInline preload="auto" style={{ display: "none" }} />
+      {/* Reproductor nativo + ancla WAV dither ocultos solo a la vista (sin display:none) para pantalla bloqueada */}
+      <audio ref={htmlAudioRef} playsInline preload="auto" style={VISUALLY_HIDDEN_AUDIO_STYLE} />
+      <audio ref={keepAliveAudioRef} playsInline loop style={VISUALLY_HIDDEN_AUDIO_STYLE} />
 
       <div className="remote-body">
         <div className="ir-header">
@@ -396,7 +563,7 @@ function ControlPhoneInner() {
         <div className="remote-lcd">
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.05rem" }}>
             <span>CH 03 · {roomCode}</span>
-            <span>{focusActive ? "FOCUS ON" : "NO SIGNAL"}</span>
+            <span>{focusActive ? "SYNC LOCK" : "BG AUDIO"}</span>
           </div>
           <div style={{ fontSize: "1.45rem", lineHeight: 1.08 }}>
             {lastActionMsg
@@ -409,12 +576,11 @@ function ControlPhoneInner() {
                     ? "INICIANDO EN SYNC…"
                     : playbackState === "playing"
                       ? "PLAY ▶ EN VIVO"
-                      : playbackState === "paused"
-                        ? "PAUSE ❚❚"
-                        : "PAUSADO · FOCUS"}
+                      : "PAUSE ❚❚"}
           </div>
           <div style={{ fontSize: "0.92rem", opacity: 0.85 }}>
             {name} · {audioUrl ? "AUDIO VHS CARGADO" : "AUDIO DEMO"} · RTT {rttMs}MS
+            {btLatencyMs > 0 ? ` · BT ${btLatencyMs}MS` : ""}
           </div>
         </div>
 
@@ -507,7 +673,7 @@ function ControlPhoneInner() {
         )}
 
         <div style={{ textAlign: "center", fontSize: "0.68rem", letterSpacing: "0.18em", color: "#767d92" }}>
-          PONTE AUDÍFONOS · CONTROLA EL VOLUMEN DESDE TU TELÉFONO
+          PONTE AUDÍFONOS · PUEDES BLOQUEAR TU PANTALLA SIN CORTAR EL AUDIO
         </div>
       </div>
     </main>
