@@ -34,6 +34,14 @@ export type SyncCommand =
       emoji: string;
       senderName: string;
       id: string;
+    }
+  | {
+      type: "PRESENTATION_STATE";
+      viewMode: "tv" | "slides";
+      slideIndex: number;
+      focusPaused?: boolean;
+      selectedPackage?: number;
+      rouletteSpin?: number;
     };
 
 export interface PeerPresence {

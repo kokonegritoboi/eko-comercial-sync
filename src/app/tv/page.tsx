@@ -6,6 +6,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { calibrateClock, getServerNow } from "@/lib/syncClock";
 import { connectRoomTransport } from "@/lib/roomTransport";
 import { checkExistingRoomMedia } from "@/lib/mediaStorage";
+import { PRESENTATION_SLIDES } from "@/lib/presentationData";
+import PresentationDeck from "@/components/PresentationDeck";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
 
 const LEAD_TIME_MS = 2500;
@@ -49,7 +51,13 @@ function TvScreenInner() {
   const [displayTimeSec, setDisplayTimeSec] = useState(0);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
 
-  // Audio siempre al 100%; el volumen se controla directo en el dispositivo
+  // Estado sincronizado de presentación (Televisor <-> Diapositivas animadas)
+  const [viewMode, setViewMode] = useState<"tv" | "slides">("tv");
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [focusPaused, setFocusPaused] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState(1);
+  const [rouletteSpin, setRouletteSpin] = useState(0);
+
   const unlockTvAudio = useCallback(async () => {
     try {
       const video = videoRef.current;
@@ -87,6 +95,39 @@ function TvScreenInner() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, [roomCode]);
 
+  // Atajos de teclado locales de respaldo en /tv
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        setViewMode((prevMode) => {
+          if (prevMode === "tv") {
+            setSlideIndex(0);
+            return "slides";
+          }
+          setSlideIndex((idx) => Math.min(PRESENTATION_SLIDES.length - 1, idx + 1));
+          return "slides";
+        });
+      } else if (e.key === "ArrowLeft") {
+        setViewMode((prevMode) => {
+          if (prevMode === "slides") {
+            setSlideIndex((idx) => {
+              if (idx <= 0) {
+                setViewMode("tv");
+                return 0;
+              }
+              return idx - 1;
+            });
+          }
+          return prevMode;
+        });
+      } else if (e.key.toLowerCase() === "t") {
+        setViewMode("tv");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const toggleFullscreen = async () => {
     await unlockTvAudio();
     try {
@@ -119,6 +160,7 @@ function TvScreenInner() {
 
   const triggerPlay = useCallback(async () => {
     clearScheduledStart();
+    setViewMode("tv");
     const nowServer = getServerNow(clockOffsetMs);
     const targetStart = nowServer + LEAD_TIME_MS;
     const currentOffset = videoRef.current && !videoMissing ? videoRef.current.currentTime : mediaOffsetSec;
@@ -191,8 +233,28 @@ function TvScreenInner() {
     });
   }, [clockOffsetMs, videoMissing]);
 
-  const stateRef = useRef({ status, startAtServerMs, mediaOffsetSec, clockOffsetMs });
-  stateRef.current = { status, startAtServerMs, mediaOffsetSec, clockOffsetMs };
+  const stateRef = useRef({
+    status,
+    startAtServerMs,
+    mediaOffsetSec,
+    clockOffsetMs,
+    viewMode,
+    slideIndex,
+    focusPaused,
+    selectedPackage,
+    rouletteSpin,
+  });
+  stateRef.current = {
+    status,
+    startAtServerMs,
+    mediaOffsetSec,
+    clockOffsetMs,
+    viewMode,
+    slideIndex,
+    focusPaused,
+    selectedPackage,
+    rouletteSpin,
+  };
 
   const actionsRef = useRef({ triggerPlay, triggerPause, triggerReset });
   actionsRef.current = { triggerPlay, triggerPause, triggerReset };
@@ -228,10 +290,27 @@ function TvScreenInner() {
               sentAtServerMs: getServerNow(cur.clockOffsetMs),
             });
           }
+          transport.sendCommand({
+            type: "PRESENTATION_STATE",
+            viewMode: cur.viewMode,
+            slideIndex: cur.slideIndex,
+            focusPaused: cur.focusPaused,
+            selectedPackage: cur.selectedPackage,
+            rouletteSpin: cur.rouletteSpin,
+          });
         } else if (cmd.type === "REMOTE_CONTROL") {
           if (cmd.action === "PLAY") actionsRef.current.triggerPlay();
           if (cmd.action === "PAUSE") actionsRef.current.triggerPause();
           if (cmd.action === "RESET") actionsRef.current.triggerReset();
+        } else if (cmd.type === "PRESENTATION_STATE") {
+          if (cmd.viewMode === "slides" && videoRef.current && !videoRef.current.paused) {
+            actionsRef.current.triggerPause();
+          }
+          setViewMode(cmd.viewMode);
+          setSlideIndex(cmd.slideIndex);
+          if (typeof cmd.focusPaused === "boolean") setFocusPaused(cmd.focusPaused);
+          if (typeof cmd.selectedPackage === "number") setSelectedPackage(cmd.selectedPackage);
+          if (typeof cmd.rouletteSpin === "number") setRouletteSpin(cmd.rouletteSpin);
         } else if (cmd.type === "MEDIA_UPDATED") {
           if (cmd.videoUrl) {
             setCustomVideoUrl(cmd.videoUrl);
@@ -326,7 +405,7 @@ function TvScreenInner() {
 
   return (
     <main className="tv-room" onClick={() => !tvSoundUnlocked && unlockTvAudio()}>
-      <div className={`crt-cabinet ${theaterMode ? "theater" : ""}`}>
+      <div className={`crt-cabinet ${theaterMode ? "theater" : ""} ${viewMode === "slides" ? "tv-zoom-exit" : ""}`}>
         <div className="crt-bezel-recess">
           <div className="crt-tube" style={{ background: "#000", boxShadow: "inset 0 0 12px rgba(0,0,0,0.9)" }}>
             {!videoMissing ? (
@@ -387,30 +466,13 @@ function TvScreenInner() {
                   <div style={{ fontSize: "clamp(1rem, 2vw, 1.4rem)", color: "#a5acc0" }}>
                     {status === "idle"
                       ? tvSoundUnlocked
-                        ? `Bocinas TV listas (${readyPhones} audífonos conectados) · Esperando Control Maestro`
-                        : "Haz clic aquí para activar el sonido de la TV"
+                        ? `Bocinas listas (${readyPhones} audífonos conectados) · Esperando Control Maestro`
+                        : "Haz clic aquí para activar el sonido del televisor"
                       : "Sincronizando video y audífonos…"}
                   </div>
                 </div>
               </div>
             )}
-
-            {/* Emojis flotantes estilo Instagram Live */}
-            <div className="ig-reactions-layer">
-              {reactions.map((r) => (
-                <div
-                  key={r.id}
-                  className="ig-bubble"
-                  style={{
-                    left: `${r.leftPct}%`,
-                    ["--sway" as string]: `${r.swayPx}px`,
-                  }}
-                >
-                  <span className="ig-bubble-emoji">{r.emoji}</span>
-                  <span className="ig-bubble-name">{r.senderName}</span>
-                </div>
-              ))}
-            </div>
 
             {theaterMode && (
               <div className="tv-float-bar">
@@ -420,24 +482,23 @@ function TvScreenInner() {
                   </div>
                 )}
                 <button className="tv-hw-btn" style={{ width: "auto" }} onClick={toggleFullscreen}>
-                  {isFullscreen ? "SALIR FULLSCREEN" : "MOSTRAR PANEL"}
+                  {isFullscreen ? "SALIR PANTALLA COMPLETA" : "MOSTRAR PANEL"}
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Panel físico decorado de TV antigua (sin controles de volumen) */}
         {!theaterMode && (
           <aside className="tv-side-panel">
             <div className="tv-brand-plate">
               <div>
                 <span className="tv-logo">EKO-TV</span>
-                <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", color: "#8c93a8" }}>COLOR TV · HI-FI</div>
+                <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", color: "#8c93a8" }}>COLOR · ALTA FIDELIDAD</div>
               </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9da4b8" }}>
                 <span className="power-led" />
-                {transportMode === "supabase" ? "ONLINE" : "LOCAL"}
+                {transportMode === "supabase" ? "EN LÍNEA" : "LOCAL"}
               </span>
             </div>
 
@@ -450,17 +511,16 @@ function TvScreenInner() {
               </span>
             </div>
 
-            {/* Perillas decorativas retro (VHF / UHF, sin alterar volumen) */}
             <div className="crt-knobs-row">
               <div className="crt-knob-unit">
                 <button
                   type="button"
                   className="crt-knob"
                   onClick={() => setChannelNum((prev) => (prev >= 12 ? 2 : prev + 1))}
-                  title="Selector VHF"
+                  title="Selector de canal"
                   style={{ transform: `rotate(${-130 + channelNum * 22}deg)` }}
                 />
-                <span className="crt-knob-label">VHF CH {String(channelNum).padStart(2, "0")}</span>
+                <span className="crt-knob-label">CANAL {String(channelNum).padStart(2, "0")}</span>
               </div>
               <div className="crt-knob-unit">
                 <div
@@ -468,14 +528,14 @@ function TvScreenInner() {
                   style={{ transform: "rotate(35deg)", cursor: "default" }}
                   aria-hidden="true"
                 />
-                <span className="crt-knob-label">UHF AUTO</span>
+                <span className="crt-knob-label">SINTONÍA AUTO</span>
               </div>
             </div>
 
             <div style={{ display: "grid", gap: 7 }}>
               {!tvSoundUnlocked && (
                 <button className="tv-hw-btn" style={{ borderColor: "#69ff87", color: "#69ff87" }} onClick={unlockTvAudio}>
-                  🔊 ACTIVAR AUDIO DE TV
+                  🔊 ACTIVAR SONIDO
                 </button>
               )}
               <button className="tv-hw-btn" onClick={toggleFullscreen}>
@@ -485,12 +545,38 @@ function TvScreenInner() {
 
             <div style={{ fontSize: "0.72rem", color: "#a5acc0", display: "flex", justifyContent: "space-between" }}>
               <span>AUDÍFONOS: {readyPhones}/{phonePeers.length}</span>
-              <span>RTT {rttMs}ms</span>
+              <span>LATENCIA {rttMs}ms</span>
             </div>
 
-            <div className="tv-speaker-holes" aria-label="Bocinas TV" />
+            <div className="tv-speaker-holes" aria-label="Bocinas del televisor" />
           </aside>
         )}
+      </div>
+
+      {/* Diapositivas gigantes animadas (transición desde el televisor) */}
+      <PresentationDeck
+        visible={viewMode === "slides"}
+        slideIndex={slideIndex}
+        focusPaused={focusPaused}
+        selectedPackage={selectedPackage}
+        rouletteSpin={rouletteSpin}
+      />
+
+      {/* Reacciones flotantes siempre visibles sobre TV o diapositivas */}
+      <div className="ig-reactions-layer" style={{ position: "fixed", inset: 0, zIndex: 60, pointerEvents: "none" }}>
+        {reactions.map((r) => (
+          <div
+            key={r.id}
+            className="ig-bubble"
+            style={{
+              left: `${r.leftPct}%`,
+              ["--sway" as string]: `${r.swayPx}px`,
+            }}
+          >
+            <span className="ig-bubble-emoji">{r.emoji}</span>
+            <span className="ig-bubble-name">{r.senderName}</span>
+          </div>
+        ))}
       </div>
     </main>
   );
@@ -498,7 +584,7 @@ function TvScreenInner() {
 
 export default function TvPage() {
   return (
-    <Suspense fallback={<main className="tv-room"><div style={{ margin: "auto" }}>Encendiendo TV…</div></main>}>
+    <Suspense fallback={<main className="tv-room"><div style={{ margin: "auto" }}>Encendiendo televisor…</div></main>}>
       <TvScreenInner />
     </Suspense>
   );

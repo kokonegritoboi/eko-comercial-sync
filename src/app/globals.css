@@ -601,3 +601,558 @@ button {
     justify-content: space-between;
   }
 }
+
+
+/* ============================================================
+   TRANSICIÓN TELEVISOR -> DIAPOSITIVAS GIGANTES + MOTION GRAPHICS
+   ============================================================ */
+.crt-cabinet {
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+  transform-origin: center center;
+}
+
+.crt-cabinet.tv-zoom-exit {
+  transform: scale(2.15);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eko-deck-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(20px, 3.2vw, 48px);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(201, 247, 45, 0.1), transparent 55%),
+    radial-gradient(circle at 82% 18%, rgba(201, 242, 227, 0.06), transparent 45%),
+    linear-gradient(180deg, #07090c 0%, #0b0f16 100%);
+  color: #f3f6fb;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+  overflow: hidden;
+}
+
+.eko-deck-overlay.is-visible {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.eko-deck-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.eko-deck-header,
+.eko-deck-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eko-deck-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eko-pill-lime {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(201, 247, 45, 0.14);
+  border: 1px solid rgba(201, 247, 45, 0.45);
+  color: #c9f72d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.eko-deck-cat {
+  font-size: 0.9rem;
+  color: #8a94a6;
+  font-weight: 600;
+}
+
+.eko-deck-counter {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.75);
+  letter-spacing: 0.1em;
+}
+
+.eko-deck-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 16px 0;
+}
+
+.eko-slide-enter {
+  animation: ekoSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ekoSlideIn {
+  from { opacity: 0; transform: translateY(28px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.eko-slide-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.5vw, 30px);
+}
+
+.eko-center-col {
+  align-items: center;
+  text-align: center;
+}
+
+.eko-center-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.eko-kicker {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #c9f72d;
+}
+
+.eko-hero-title {
+  margin: 0;
+  font-size: clamp(2rem, 4.8vw, 4.1rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  max-width: 980px;
+}
+
+.eko-section-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.8vw, 3.2rem);
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.eko-lime { color: #c9f72d; }
+.eko-mint { color: #c9f2e3; }
+.eko-coral { color: #ff4d2e; }
+
+.eko-motion-box {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  border-radius: 28px;
+  background: rgba(16, 20, 28, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 20px;
+}
+
+.eko-svg-arc {
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+}
+
+.eko-dash-flow {
+  stroke-dasharray: 10 12;
+  animation: ekoDashFlow 1.3s linear infinite;
+}
+
+@keyframes ekoDashFlow {
+  to { stroke-dashoffset: -44; }
+}
+
+.eko-pulse-ring {
+  transform-origin: center;
+  animation: ekoPulse 2.3s ease-out infinite;
+}
+
+@keyframes ekoPulse {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.eko-grid-2 {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 22px;
+}
+
+.eko-grid-3 {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.eko-grid-4 {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.eko-stat-card {
+  border-radius: 26px;
+  background: rgba(16, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.eko-stat-highlight {
+  border-color: rgba(201, 247, 45, 0.45);
+  box-shadow: 0 0 42px rgba(201, 247, 45, 0.1);
+}
+
+.eko-stat-num {
+  font-size: clamp(2.8rem, 5vw, 4.2rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.eko-stat-label {
+  margin-top: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.eko-stat-sub {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: #8a94a6;
+}
+
+.eko-pill-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 16px 20px;
+}
+
+.eko-emoji-lg { font-size: 1.9rem; }
+.eko-mini-tag { font-size: 0.72rem; text-transform: uppercase; font-weight: 800; color: #8a94a6; }
+.eko-mini-val { font-size: 0.96rem; font-weight: 800; color: #fff; margin-top: 2px; }
+
+.eko-panel-card {
+  border-radius: 28px;
+  background: rgba(16, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.eko-panel-lime {
+  border-color: rgba(201, 247, 45, 0.4);
+}
+
+.eko-status-pill {
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eko-status-pill.is-lime { background: rgba(201, 247, 45, 0.16); color: #c9f72d; }
+.eko-status-pill.is-coral { background: rgba(255, 77, 46, 0.2); color: #ff4d2e; }
+
+.eko-eq-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  height: 110px;
+}
+
+.eko-eq-bar {
+  width: 12px;
+  border-radius: 999px;
+  transform-origin: bottom center;
+  animation: ekoEqAnim 0.85s ease-in-out infinite;
+}
+
+.eko-eq-row.is-paused .eko-eq-bar {
+  animation-play-state: paused;
+  transform: scaleY(0.14);
+  background: #ff4d2e !important;
+  transition: transform 0.25s ease;
+}
+
+@keyframes ekoEqAnim {
+  0%, 100% { transform: scaleY(0.22); }
+  50% { transform: scaleY(1); }
+}
+
+.eko-card-title { margin: 0; font-size: 1.5rem; font-weight: 900; }
+
+.eko-roulette-wrap {
+  position: relative;
+  width: 184px;
+  height: 184px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eko-roulette-pointer {
+  position: absolute;
+  top: -4px;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 18px solid #c9f72d;
+}
+
+.eko-roulette-wheel {
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 4px solid #c9f72d;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(#1b2612 0deg 90deg, #132229 90deg 180deg, #281b16 180deg 270deg, #1a2232 270deg 360deg);
+  transition: transform 2.2s cubic-bezier(0.12, 0.88, 0.22, 1);
+}
+
+.eko-r-icon { position: absolute; font-size: 1.35rem; }
+.r-top { top: 18px; left: 50%; transform: translateX(-50%); }
+.r-right { right: 18px; top: 50%; transform: translateY(-50%); }
+.r-bottom { bottom: 18px; left: 50%; transform: translateX(-50%); }
+.r-left { left: 18px; top: 50%; transform: translateY(-50%); }
+
+.eko-roulette-hub {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #07090c;
+  border: 2px solid #c9f72d;
+  color: #c9f72d;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eko-prize-text { font-size: 1.25rem; font-weight: 900; color: #c9f72d; }
+
+.eko-float-card {
+  border-radius: 26px;
+  background: rgba(16, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: ekoFloat 4.2s ease-in-out infinite;
+}
+
+.eko-border-lime { border-color: rgba(201, 247, 45, 0.45); }
+
+@keyframes ekoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+
+.eko-icon-box {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: rgba(201, 247, 45, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+}
+
+.eko-float-card h3 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+.eko-float-card p { margin: 0; font-size: 0.86rem; color: #8a94a6; line-height: 1.45; }
+
+.eko-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.eko-badge-solid {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #c9f72d;
+  color: #07090c;
+  font-weight: 900;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.eko-badge-ghost {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.eko-pkg-card {
+  border-radius: 26px;
+  background: rgba(16, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.eko-pkg-card.is-active {
+  background: #131c12;
+  border-color: #c9f72d;
+  transform: scale(1.03);
+  box-shadow: 0 0 46px rgba(201, 247, 45, 0.16);
+}
+
+.eko-pkg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.eko-pkg-head h3 { margin: 0; font-size: 1.3rem; font-weight: 900; }
+.eko-pkg-tag { padding: 3px 10px; border-radius: 999px; background: #c9f72d; color: #07090c; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; }
+.eko-pkg-target { font-size: 0.82rem; color: #8a94a6; margin-top: 3px; }
+
+.eko-cap-block { margin-top: 16px; }
+.eko-cap-row { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px; color: #c9f2e3; }
+.eko-cap-row strong { color: #fff; }
+.eko-cap-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.eko-cap-fill { height: 100%; border-radius: 999px; background: #c9f72d; }
+
+.eko-drinks-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.eko-drinks-box span { font-size: 0.7rem; text-transform: uppercase; font-weight: 800; color: #c9f72d; letter-spacing: 0.08em; }
+.eko-drinks-box p { margin: 4px 0 0; font-size: 0.82rem; color: rgba(255, 255, 255, 0.92); line-height: 1.35; }
+
+.eko-pkg-price {
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.eko-pkg-price strong { font-size: 2rem; font-weight: 900; color: #c9f72d; }
+.eko-pkg-price span { font-size: 0.75rem; color: #8a94a6; }
+
+.eko-intl-card {
+  border-radius: 26px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eko-intl-card.is-no { background: #161013; border: 1px solid rgba(255, 77, 46, 0.4); }
+.eko-intl-card.is-yes { background: #111912; border: 1px solid rgba(201, 247, 45, 0.5); box-shadow: 0 0 42px rgba(201, 247, 45, 0.1); }
+.eko-intl-top { display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+.eko-intl-card h3 { margin: 4px 0 0; font-size: 1.75rem; font-weight: 900; }
+.eko-strike { text-decoration: line-through; color: rgba(255, 255, 255, 0.55); }
+.eko-intl-card p { margin: 0; font-size: 0.9rem; color: #c9f2e3; line-height: 1.45; }
+
+.eko-legal-box {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eko-legal-box strong { font-size: 0.84rem; color: #c9f72d; }
+.eko-legal-box span { font-size: 0.76rem; color: #8a94a6; }
+
+.eko-orb-wrap {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eko-orb-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(201, 247, 45, 0.5);
+  animation: ekoPulse 2.2s ease-out infinite;
+}
+
+.eko-orb-core {
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  background: #c9f72d;
+  color: #07090c;
+  font-size: 2rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 50px rgba(201, 247, 45, 0.4);
+}
+
+.eko-close-sub { margin: 0; font-size: 1.1rem; color: #c9f2e3; font-weight: 600; }
+
+.eko-dots { display: flex; gap: 8px; align-items: center; }
+.eko-dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); transition: all 0.3s ease; }
+.eko-dot.is-active { width: 32px; background: #c9f72d; }
+.eko-deck-hint { font-size: 0.78rem; color: #8a94a6; font-weight: 600; }
