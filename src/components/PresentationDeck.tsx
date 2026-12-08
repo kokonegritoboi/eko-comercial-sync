@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PRESENTATION_SLIDES, VENUE_PACKAGES } from "@/lib/presentationData";
+import AppleEmoji from "@/components/AppleEmoji";
 
 interface PresentationDeckProps {
   visible: boolean;
@@ -262,10 +263,10 @@ export default function PresentationDeck({
                   className="eko-roulette-wheel"
                   style={{ transform: `rotate(${rouletteDeg}deg)` }}
                 >
-                  <span className="eko-r-icon r-top">⚡</span>
-                  <span className="eko-r-icon r-right">🍹</span>
-                  <span className="eko-r-icon r-bottom">🥃</span>
-                  <span className="eko-r-icon r-left">🎟️</span>
+                  <span className="eko-r-icon r-top"><AppleEmoji emoji="⚡" size={38} /></span>
+                  <span className="eko-r-icon r-right"><AppleEmoji emoji="🍹" size={38} /></span>
+                  <span className="eko-r-icon r-bottom"><AppleEmoji emoji="🥃" size={38} /></span>
+                  <span className="eko-r-icon r-left"><AppleEmoji emoji="🎟️" size={38} /></span>
                   <div className="eko-roulette-hub">EKO</div>
                 </div>
               </div>
@@ -286,25 +287,25 @@ export default function PresentationDeck({
             <div className="eko-grid-4">
               <div className="eko-term-card eko-bracket-top eko-float-card" style={{ animationDelay: "0s" }}>
                 <div className="eko-win-subbar"><span>MOD_01</span><span className="eko-lime">BARRA</span></div>
-                <div className="eko-icon-box">⚡</div>
+                <div className="eko-icon-box"><AppleEmoji emoji="⚡" size={40} /></div>
                 <h3>BARRA SIN FILA</h3>
                 <p>Pedidos con código escaneable directo al lugar uno y aviso al teléfono.</p>
               </div>
               <div className="eko-term-card eko-float-card" style={{ animationDelay: "0.35s" }}>
                 <div className="eko-win-subbar"><span>MOD_02</span><span className="eko-cctv">ACCESO</span></div>
-                <div className="eko-icon-box">🎫</div>
+                <div className="eko-icon-box"><AppleEmoji emoji="🎫" size={40} /></div>
                 <h3>BOLETOS DIGITALES</h3>
                 <p>Accesos con Código de Respuesta Rápida antifraude e invitaciones.</p>
               </div>
               <div className="eko-term-card eko-float-card" style={{ animationDelay: "0.7s" }}>
                 <div className="eko-win-subbar"><span>MOD_03</span><span className="eko-caution">SOCIAL</span></div>
-                <div className="eko-icon-box">🃏</div>
+                <div className="eko-icon-box"><AppleEmoji emoji="🃏" size={40} /></div>
                 <h3>KARTA SOCIAL</h3>
                 <p>Ciento noventa y ocho cartas para romper el hielo en mesa sin redes.</p>
               </div>
               <div className="eko-term-card eko-float-card" style={{ animationDelay: "1.05s" }}>
                 <div className="eko-win-subbar"><span>MOD_04</span><span className="eko-lime">SISTEMA</span></div>
-                <div className="eko-icon-box">🖥️</div>
+                <div className="eko-icon-box"><AppleEmoji emoji="🖥️" size={40} /></div>
                 <h3>TRES ESTILOS Y PRIVACIDAD</h3>
                 <p>Terminal, Wii y Aura más protección legal de datos personales.</p>
               </div>

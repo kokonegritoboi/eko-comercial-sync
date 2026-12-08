@@ -8,6 +8,7 @@ import { connectRoomTransport } from "@/lib/roomTransport";
 import { checkExistingRoomMedia } from "@/lib/mediaStorage";
 import { PRESENTATION_SLIDES } from "@/lib/presentationData";
 import PresentationDeck from "@/components/PresentationDeck";
+import AppleEmoji from "@/components/AppleEmoji";
 import type { PeerPresence, SyncCommand } from "@/lib/types";
 
 const LEAD_TIME_MS = 2500;
@@ -323,7 +324,7 @@ function TvScreenInner() {
             id: cmd.id,
             emoji: cmd.emoji,
             senderName: cmd.senderName,
-            leftPct: 12 + Math.floor(Math.random() * 68),
+            leftPct: 5 + Math.floor(Math.random() * 90),
             swayPx: (Math.random() > 0.5 ? 1 : -1) * (14 + Math.floor(Math.random() * 20)),
           };
           setReactions((prev) => [...prev.slice(-18), bubble]);
@@ -573,7 +574,7 @@ function TvScreenInner() {
               ["--sway" as string]: `${r.swayPx}px`,
             }}
           >
-            <span className="ig-bubble-emoji">{r.emoji}</span>
+            <span className="ig-bubble-emoji"><AppleEmoji emoji={r.emoji} size={62} /></span>
             <span className="ig-bubble-name">{r.senderName}</span>
           </div>
         ))}
