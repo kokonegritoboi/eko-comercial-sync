@@ -42,6 +42,8 @@ export type SyncCommand =
       focusPaused?: boolean;
       selectedPackage?: number;
       rouletteSpin?: number;
+      emojisEnabled?: boolean;
+      tvMuted?: boolean;
     };
 
 export interface PeerPresence {

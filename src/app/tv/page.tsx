@@ -58,6 +58,8 @@ function TvScreenInner() {
   const [focusPaused, setFocusPaused] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(1);
   const [rouletteSpin, setRouletteSpin] = useState(0);
+  const [emojisEnabled, setEmojisEnabled] = useState(true);
+  const [tvMuted, setTvMuted] = useState(false);
 
   const unlockTvAudio = useCallback(async () => {
     try {
@@ -184,7 +186,7 @@ function TvScreenInner() {
       if (videoRef.current && !videoMissing) {
         videoRef.current.currentTime = currentOffset;
         videoRef.current.volume = 1;
-        videoRef.current.muted = false;
+        videoRef.current.muted = stateRef.current.tvMuted;
         videoRef.current.play().catch(() => {
           if (videoRef.current) {
             videoRef.current.muted = true;
@@ -244,6 +246,8 @@ function TvScreenInner() {
     focusPaused,
     selectedPackage,
     rouletteSpin,
+    emojisEnabled,
+    tvMuted,
   });
   stateRef.current = {
     status,
@@ -255,6 +259,8 @@ function TvScreenInner() {
     focusPaused,
     selectedPackage,
     rouletteSpin,
+    emojisEnabled,
+    tvMuted,
   };
 
   const actionsRef = useRef({ triggerPlay, triggerPause, triggerReset });
@@ -298,6 +304,8 @@ function TvScreenInner() {
             focusPaused: cur.focusPaused,
             selectedPackage: cur.selectedPackage,
             rouletteSpin: cur.rouletteSpin,
+            emojisEnabled: cur.emojisEnabled,
+            tvMuted: cur.tvMuted,
           });
         } else if (cmd.type === "REMOTE_CONTROL") {
           if (cmd.action === "PLAY") actionsRef.current.triggerPlay();
@@ -312,6 +320,14 @@ function TvScreenInner() {
           if (typeof cmd.focusPaused === "boolean") setFocusPaused(cmd.focusPaused);
           if (typeof cmd.selectedPackage === "number") setSelectedPackage(cmd.selectedPackage);
           if (typeof cmd.rouletteSpin === "number") setRouletteSpin(cmd.rouletteSpin);
+          if (typeof cmd.emojisEnabled === "boolean") {
+            setEmojisEnabled(cmd.emojisEnabled);
+            if (!cmd.emojisEnabled) setReactions([]);
+          }
+          if (typeof cmd.tvMuted === "boolean") {
+            setTvMuted(cmd.tvMuted);
+            if (videoRef.current) videoRef.current.muted = cmd.tvMuted;
+          }
         } else if (cmd.type === "MEDIA_UPDATED") {
           if (cmd.videoUrl) {
             setCustomVideoUrl(cmd.videoUrl);
@@ -320,6 +336,7 @@ function TvScreenInner() {
             setCustomVideoUrl(null);
           }
         } else if (cmd.type === "REACTION") {
+          if (!stateRef.current.emojisEnabled) return;
           const bubble: FloatingReaction = {
             id: cmd.id,
             emoji: cmd.emoji,
@@ -563,7 +580,8 @@ function TvScreenInner() {
         rouletteSpin={rouletteSpin}
       />
 
-      {/* Reacciones flotantes siempre visibles sobre TV o diapositivas */}
+      {/* Reacciones flotantes (ocultables desde Control Maestro) */}
+      {emojisEnabled && (
       <div className="ig-reactions-layer" style={{ position: "fixed", inset: 0, zIndex: 60, pointerEvents: "none" }}>
         {reactions.map((r) => (
           <div
@@ -579,6 +597,7 @@ function TvScreenInner() {
           </div>
         ))}
       </div>
+      )}
     </main>
   );
 }

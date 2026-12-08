@@ -68,7 +68,7 @@ export default function PresentationDeck({
       <header className="eko-term-topbar">
         <div className="eko-term-brand">
           <img src="/logo.svg" alt="D3KO" className="eko-term-logo" />
-          <span className="eko-term-tag">D3KO // MÓDULO EKO</span>
+          <span className="eko-term-tag">D3KO // ECOSISTEMA + EKO</span>
           <span className="eko-term-cat">&gt; {slide.category}</span>
         </div>
         <div className="eko-term-right">
@@ -136,10 +136,10 @@ export default function PresentationDeck({
                   <rect x="-26" y="-26" width="52" height="52" fill="none" stroke="#C9F72D" strokeWidth="2" className="eko-pulse-box" />
                   <rect x="-14" y="-14" width="28" height="28" fill="#C9F72D" />
                   <text y="44" textAnchor="middle" fill="#C9F72D" fontSize="26" fontFamily="var(--font-osd), monospace">
-                    MÉXICO
+                    DESARROLLO PROPIO
                   </text>
                   <text y="64" textAnchor="middle" fill="#EBF1FF" fontSize="13" fontFamily="var(--font-mono), monospace">
-                    HECHO AQUÍ · TU TELÉFONO
+                    DESARROLLADO POR NOSOTROS · TU TELÉFONO
                   </text>
                 </g>
               </svg>
@@ -191,24 +191,24 @@ export default function PresentationDeck({
 
             <div className="eko-grid-3">
               <div className="eko-term-card eko-pill-card">
-                <span className="eko-term-badge">[01]</span>
+                <span className="eko-term-badge">OK</span>
                 <div>
-                  <div className="eko-mini-tag">BATERÍA DEL TELÉFONO</div>
+                  <div className="eko-mini-tag">BATERÍA · RESUELTO</div>
                   <div className="eko-mini-val">ESTACIÓN DE CARGA EN SEDE</div>
                 </div>
               </div>
               <div className="eko-term-card eko-pill-card">
-                <span className="eko-term-badge">[02]</span>
+                <span className="eko-term-badge" style={{ borderColor: "#BD9945", color: "#BD9945", background: "#1e190a" }}>...</span>
                 <div>
-                  <div className="eko-mini-tag">SIN AUDÍFONOS PROPIOS</div>
-                  <div className="eko-mini-val">VENTA EN PUERTA A 35 PESOS</div>
+                  <div className="eko-mini-tag" style={{ color: "#BD9945" }}>SIN AUDÍFONOS · EN PROGRESO</div>
+                  <div className="eko-mini-val">TRABAJANDO EN SOLUCIÓN EN PUERTA</div>
                 </div>
               </div>
               <div className="eko-term-card eko-pill-card">
-                <span className="eko-term-badge">[03]</span>
+                <span className="eko-term-badge" style={{ borderColor: "#BD9945", color: "#BD9945", background: "#1e190a" }}>...</span>
                 <div>
-                  <div className="eko-mini-tag">SALIR DE LA APLICACIÓN</div>
-                  <div className="eko-mini-val">ZONA LIBRE Y REGRESO EN 1 CLIC</div>
+                  <div className="eko-mini-tag" style={{ color: "#BD9945" }}>SALIR DE LA APLICACIÓN · EN PROGRESO</div>
+                  <div className="eko-mini-val">AJUSTANDO REGLAS Y ZONA LIBRE</div>
                 </div>
               </div>
             </div>
@@ -289,7 +289,7 @@ export default function PresentationDeck({
                 <div className="eko-win-subbar"><span>MOD_01</span><span className="eko-lime">BARRA</span></div>
                 <div className="eko-icon-box"><AppleEmoji emoji="⚡" size={40} /></div>
                 <h3>BARRA SIN FILA</h3>
-                <p>Pedidos con código escaneable directo al lugar uno y aviso al teléfono.</p>
+                <p>Pedidos con código escaneable directo al lugar 1 y aviso al teléfono.</p>
               </div>
               <div className="eko-term-card eko-float-card" style={{ animationDelay: "0.35s" }}>
                 <div className="eko-win-subbar"><span>MOD_02</span><span className="eko-cctv">ACCESO</span></div>
@@ -301,12 +301,12 @@ export default function PresentationDeck({
                 <div className="eko-win-subbar"><span>MOD_03</span><span className="eko-caution">SOCIAL</span></div>
                 <div className="eko-icon-box"><AppleEmoji emoji="🃏" size={40} /></div>
                 <h3>KARTA SOCIAL</h3>
-                <p>Ciento noventa y ocho cartas para romper el hielo en mesa sin redes.</p>
+                <p>198 cartas para romper el hielo en mesa sin redes sociales.</p>
               </div>
               <div className="eko-term-card eko-float-card" style={{ animationDelay: "1.05s" }}>
                 <div className="eko-win-subbar"><span>MOD_04</span><span className="eko-lime">SISTEMA</span></div>
                 <div className="eko-icon-box"><AppleEmoji emoji="🖥️" size={40} /></div>
-                <h3>TRES ESTILOS Y PRIVACIDAD</h3>
+                <h3>3 ESTILOS Y PRIVACIDAD</h3>
                 <p>Terminal, Wii y Aura más protección legal de datos personales.</p>
               </div>
             </div>
@@ -349,7 +349,7 @@ export default function PresentationDeck({
                       </div>
 
                       <div className="eko-drinks-box">
-                        <span>&gt; DINÁMICA DE TRAGOS</span>
+                        <span>&gt; CATÁLOGO DE BARRA Y FUNCIONES</span>
                         <p>{pkg.drinks}</p>
                       </div>
                     </div>
@@ -383,7 +383,7 @@ export default function PresentationDeck({
 
               <div className="eko-term-card eko-bracket-top eko-intl-card is-yes">
                 <div className="eko-win-subbar">
-                  <span className="eko-lime">MODO UNO · TRANSFRONTERIZO</span>
+                  <span className="eko-lime">MODO 1 · TRANSFRONTERIZO</span>
                   <span>NUBE</span>
                 </div>
                 <h3>SOFTWARE COMO SERVICIO</h3>
@@ -398,7 +398,7 @@ export default function PresentationDeck({
               </div>
               <div className="eko-term-card eko-legal-box">
                 <strong>[02] ACUERDO DE NIVEL DE SERVICIO</strong>
-                <span>Disponibilidad garantizada de 99.5 por ciento</span>
+                <span>Disponibilidad garantizada de 99.5%</span>
               </div>
               <div className="eko-term-card eko-legal-box">
                 <strong>[03] PROPIEDAD INTELECTUAL</strong>
@@ -422,7 +422,7 @@ export default function PresentationDeck({
               POR UN MOMENTO SIENTES QUE <span className="eko-lime">NO HAY NADA MÁS</span>
               <span className="eko-term-cursor" />
             </h1>
-            <p className="eko-close-sub">&gt; DE MÉXICO PARA CUALQUIER PISTA DEL MUNDO · D3KO.VERCEL.APP</p>
+            <p className="eko-close-sub">&gt; DESARROLLADO POR NOSOTROS PARA CUALQUIER PISTA DEL MUNDO · D3KO.VERCEL.APP</p>
           </div>
         )}
       </div>

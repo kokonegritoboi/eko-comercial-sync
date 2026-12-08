@@ -37,6 +37,8 @@ function MaestroControlInner() {
   const [focusPaused, setFocusPaused] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(1);
   const [rouletteSpin, setRouletteSpin] = useState(0);
+  const [emojisEnabled, setEmojisEnabled] = useState(true);
+  const [tvMuted, setTvMuted] = useState(false);
 
   // Cronómetro de 5 minutos
   const [timerRunning, setTimerRunning] = useState(false);
@@ -100,6 +102,8 @@ function MaestroControlInner() {
     focusPaused?: boolean;
     selectedPackage?: number;
     rouletteSpin?: number;
+    emojisEnabled?: boolean;
+    tvMuted?: boolean;
     label?: string;
   }) => {
     const vm = next.viewMode ?? viewMode;
@@ -107,12 +111,16 @@ function MaestroControlInner() {
     const fp = next.focusPaused ?? focusPaused;
     const pkg = next.selectedPackage ?? selectedPackage;
     const spin = next.rouletteSpin ?? rouletteSpin;
+    const em = next.emojisEnabled ?? emojisEnabled;
+    const muted = next.tvMuted ?? tvMuted;
 
     setViewMode(vm);
     setSlideIndex(idx);
     setFocusPaused(fp);
     setSelectedPackage(pkg);
     setRouletteSpin(spin);
+    setEmojisEnabled(em);
+    setTvMuted(muted);
 
     flashIr(next.label || (vm === "tv" ? "MODO TELEVISOR" : `DIAPOSITIVA ${idx + 1}/${PRESENTATION_SLIDES.length}`));
     await transportRef.current?.sendCommand({
@@ -122,6 +130,8 @@ function MaestroControlInner() {
       focusPaused: fp,
       selectedPackage: pkg,
       rouletteSpin: spin,
+      emojisEnabled: em,
+      tvMuted: muted,
     });
   };
 
@@ -320,7 +330,7 @@ function MaestroControlInner() {
 
           {activeSlideId === "paquetes" && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-              {["Básico", "Profesional", "Festival"].map((name, idx) => (
+              {["Principal", "Profesional", "Festival"].map((name, idx) => (
                 <button
                   key={name}
                   type="button"
@@ -359,6 +369,46 @@ function MaestroControlInner() {
                 {s.shortLabel}
               </button>
             ))}
+          </div>
+
+          {/* Controles rápidos de pantalla: Emojis y Audio de la TV */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <button
+              type="button"
+              className="r-btn"
+              style={{
+                minHeight: 42,
+                fontSize: "0.74rem",
+                borderColor: emojisEnabled ? "#69ff87" : "#ff4d4d",
+                color: emojisEnabled ? "#69ff87" : "#ff4d4d",
+              }}
+              onClick={() =>
+                emitPresentation({
+                  emojisEnabled: !emojisEnabled,
+                  label: !emojisEnabled ? "EMOJIS ACTIVADOS" : "EMOJIS DESACTIVADOS",
+                })
+              }
+            >
+              {emojisEnabled ? "🔥 EMOJIS: ACTIVOS" : "🚫 EMOJIS: APAGADOS"}
+            </button>
+            <button
+              type="button"
+              className="r-btn"
+              style={{
+                minHeight: 42,
+                fontSize: "0.74rem",
+                borderColor: tvMuted ? "#ff4d4d" : "#69ff87",
+                color: tvMuted ? "#ff4d4d" : "#69ff87",
+              }}
+              onClick={() =>
+                emitPresentation({
+                  tvMuted: !tvMuted,
+                  label: !tvMuted ? "AUDIO PANTALLA SILENCIADO" : "AUDIO PANTALLA ACTIVO",
+                })
+              }
+            >
+              {tvMuted ? "🔇 PANTALLA: MUTE" : "🔊 PANTALLA: SONIDO"}
+            </button>
           </div>
 
           {/* Botones del cronómetro */}
