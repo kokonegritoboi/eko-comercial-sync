@@ -12,10 +12,10 @@ interface PresentationDeckProps {
 }
 
 const PRIZES = [
-  "Trago sin fila",
-  "Bebida de cortesía",
-  "Shot de regalo",
-  "Descuento en barra",
+  "TRAGO SIN FILA",
+  "BEBIDA DE CORTESÍA",
+  "SHOT DE REGALO",
+  "DESCUENTO EN BARRA",
 ];
 
 function AnimatedCounter({ target, suffix = "%" }: { target: number; suffix?: string }) {
@@ -24,7 +24,7 @@ function AnimatedCounter({ target, suffix = "%" }: { target: number; suffix?: st
   useEffect(() => {
     setVal(0);
     let cur = 0;
-    const step = Math.max(1, Math.ceil(target / 24));
+    const step = Math.max(1, Math.ceil(target / 20));
     const iv = window.setInterval(() => {
       cur += step;
       if (cur >= target) {
@@ -32,7 +32,7 @@ function AnimatedCounter({ target, suffix = "%" }: { target: number; suffix?: st
         window.clearInterval(iv);
       }
       setVal(cur);
-    }, 24);
+    }, 28);
     return () => window.clearInterval(iv);
   }, [target]);
 
@@ -61,15 +61,24 @@ export default function PresentationDeck({
       className={`eko-deck-overlay ${visible ? "is-visible" : ""}`}
       aria-hidden={!visible}
     >
-      <div className="eko-deck-grid" />
+      <div className="eko-crt-scanlines" />
 
-      <header className="eko-deck-header">
-        <div className="eko-deck-brand">
-          <span className="eko-pill-lime">D3KO · EKO</span>
-          <span className="eko-deck-cat">{slide.category}</span>
+      {/* Barra superior estilo ventana Terminal D3KO */}
+      <header className="eko-term-topbar">
+        <div className="eko-term-brand">
+          <img src="/logo.svg" alt="D3KO" className="eko-term-logo" />
+          <span className="eko-term-tag">D3KO // MÓDULO EKO</span>
+          <span className="eko-term-cat">&gt; {slide.category}</span>
         </div>
-        <div className="eko-deck-counter">
-          {String(safeIndex + 1).padStart(2, "0")} / {String(PRESENTATION_SLIDES.length).padStart(2, "0")}
+        <div className="eko-term-right">
+          <span className="eko-term-counter">
+            DIAPOSITIVA [{String(safeIndex + 1).padStart(2, "0")}/{String(PRESENTATION_SLIDES.length).padStart(2, "0")}]
+          </span>
+          <span className="eko-win-btns" aria-hidden="true">
+            <span>_</span>
+            <span>□</span>
+            <span>×</span>
+          </span>
         </div>
       </header>
 
@@ -77,49 +86,59 @@ export default function PresentationDeck({
         {slide.id === "glocalizacion" && (
           <div className="eko-slide-col">
             <div className="eko-center-head">
-              <span className="eko-kicker">Campaña Oficial</span>
+              <span className="eko-kicker">&gt;&gt; CAMPAÑA OFICIAL DE LANZAMIENTO</span>
               <h1 className="eko-hero-title">
-                Por un momento sientes que <span className="eko-lime">no hay nada más</span>
+                POR UN MOMENTO SIENTES QUE <span className="eko-lime">NO HAY NADA MÁS</span>
+                <span className="eko-term-cursor" />
               </h1>
             </div>
 
-            <div className="eko-motion-box">
-              <svg viewBox="0 0 820 240" className="eko-svg-arc">
+            <div className="eko-term-card eko-bracket-top eko-motion-box">
+              <div className="eko-win-subbar">
+                <span>RUTA_GLOCALIZACION.SYS</span>
+                <span className="eko-lime">ESTADO: EN PRODUCCIÓN</span>
+              </div>
+              <svg viewBox="0 0 820 225" className="eko-svg-arc">
                 <defs>
                   <linearGradient id="ekoArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#c9f2e3" />
-                    <stop offset="100%" stopColor="#c9f72d" />
+                    <stop offset="0%" stopColor="#6ABD45" />
+                    <stop offset="100%" stopColor="#C9F72D" />
                   </linearGradient>
                 </defs>
-                <path d="M 150 155 Q 410 18 670 145" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
-                <path d="M 150 155 Q 410 18 670 145" fill="none" stroke="url(#ekoArcGrad)" strokeWidth="4.5" className="eko-dash-flow" />
+                {/* Retícula terminal */}
+                <line x1="40" y1="145" x2="780" y2="145" stroke="rgba(106,189,69,0.22)" strokeWidth="1" strokeDasharray="4 4" />
+                <path d="M 150 145 Q 410 18 670 145" fill="none" stroke="rgba(106,189,69,0.25)" strokeWidth="3" />
+                <path d="M 150 145 Q 410 18 670 145" fill="none" stroke="url(#ekoArcGrad)" strokeWidth="4" className="eko-dash-flow" />
 
-                <g transform="translate(150,155)">
-                  <circle r="34" fill="rgba(201,242,227,0.12)" />
-                  <circle r="11" fill="#c9f2e3" />
-                  <text y="56" textAnchor="middle" fill="#f3f6fb" fontSize="18" fontWeight="800">
-                    Berlín y Reino Unido
+                {/* Nodo Europa */}
+                <g transform="translate(150,145)">
+                  <rect x="-14" y="-14" width="28" height="28" fill="#030A05" stroke="#6ABD45" strokeWidth="2" />
+                  <rect x="-6" y="-6" width="12" height="12" fill="#6ABD45" />
+                  <text y="42" textAnchor="middle" fill="#EBF1FF" fontSize="22" fontFamily="var(--font-osd), monospace">
+                    BERLÍN Y REINO UNIDO
                   </text>
-                  <text y="76" textAnchor="middle" fill="#8a94a6" fontSize="13">
-                    Mercado validado afuera
-                  </text>
-                </g>
-
-                <g transform="translate(410,68)">
-                  <rect x="-105" y="-20" width="210" height="36" rx="18" fill="#151c27" stroke="#c9f72d" strokeOpacity="0.55" />
-                  <text y="4" textAnchor="middle" fill="#c9f72d" fontSize="13" fontWeight="800">
-                    CERO EQUIPO IMPORTADO
+                  <text y="62" textAnchor="middle" fill="#6ABD45" fontSize="13" fontFamily="var(--font-mono), monospace">
+                    MERCADO VALIDADO AFUERA
                   </text>
                 </g>
 
+                {/* Nodo Centro */}
+                <g transform="translate(410,64)">
+                  <rect x="-126" y="-18" width="252" height="34" fill="#020804" stroke="#C9F72D" strokeWidth="2" />
+                  <text y="5" textAnchor="middle" fill="#C9F72D" fontSize="14" fontFamily="var(--font-mono), monospace">
+                    [ CERO EQUIPO IMPORTADO ]
+                  </text>
+                </g>
+
+                {/* Nodo México */}
                 <g transform="translate(670,145)">
-                  <circle r="38" fill="rgba(201,247,45,0.16)" className="eko-pulse-ring" />
-                  <circle r="14" fill="#c9f72d" />
-                  <text y="58" textAnchor="middle" fill="#c9f72d" fontSize="22" fontWeight="900">
+                  <rect x="-26" y="-26" width="52" height="52" fill="none" stroke="#C9F72D" strokeWidth="2" className="eko-pulse-box" />
+                  <rect x="-14" y="-14" width="28" height="28" fill="#C9F72D" />
+                  <text y="44" textAnchor="middle" fill="#C9F72D" fontSize="26" fontFamily="var(--font-osd), monospace">
                     MÉXICO
                   </text>
-                  <text y="78" textAnchor="middle" fill="#f3f6fb" fontSize="13">
-                    Hecho aquí · Tu teléfono
+                  <text y="64" textAnchor="middle" fill="#EBF1FF" fontSize="13" fontFamily="var(--font-mono), monospace">
+                    HECHO AQUÍ · TU TELÉFONO
                   </text>
                 </g>
               </svg>
@@ -130,53 +149,65 @@ export default function PresentationDeck({
         {slide.id === "validacion" && (
           <div className="eko-slide-col">
             <h2 className="eko-section-title">
-              Validado en <span className="eko-lime">Hidalgo y Valle de México</span>
+              VALIDADO EN <span className="eko-lime">HIDALGO Y VALLE DE MÉXICO</span>
             </h2>
 
             <div className="eko-grid-3">
-              <div className="eko-stat-card">
+              <div className="eko-term-card eko-stat-card">
+                <div className="eko-win-subbar">
+                  <span>DATO_01</span>
+                  <span className="eko-coral">PROBLEMA</span>
+                </div>
                 <div className="eko-stat-num eko-coral">
                   <AnimatedCounter target={80} />
                 </div>
-                <div className="eko-stat-label">8 de cada 10 jóvenes</div>
-                <div className="eko-stat-sub">Revisan redes cada 15 minutos</div>
+                <div className="eko-stat-label">8 DE CADA 10 JÓVENES</div>
+                <div className="eko-stat-sub">REVISAN REDES CADA 15 MINUTOS</div>
               </div>
-              <div className="eko-stat-card eko-stat-highlight">
+              <div className="eko-term-card eko-bracket-top eko-stat-card">
+                <div className="eko-win-subbar">
+                  <span>DATO_02</span>
+                  <span className="eko-lime">CLARIDAD</span>
+                </div>
                 <div className="eko-stat-num eko-lime">
                   <AnimatedCounter target={84} />
                 </div>
-                <div className="eko-stat-label">Entendió a la primera</div>
-                <div className="eko-stat-sub">Encuesta estructurada local</div>
+                <div className="eko-stat-label">ENTENDIÓ A LA PRIMERA</div>
+                <div className="eko-stat-sub">ENCUESTA ESTRUCTURADA LOCAL</div>
               </div>
-              <div className="eko-stat-card">
-                <div className="eko-stat-num eko-mint">
+              <div className="eko-term-card eko-stat-card">
+                <div className="eko-win-subbar">
+                  <span>DATO_03</span>
+                  <span className="eko-cctv">DEMANDA</span>
+                </div>
+                <div className="eko-stat-num eko-cctv">
                   <AnimatedCounter target={76} />
                 </div>
-                <div className="eko-stat-label">Asistiría a una fiesta así</div>
-                <div className="eko-stat-sub">Alta aceptación en jóvenes</div>
+                <div className="eko-stat-label">ASISTIRÍA A UNA FIESTA ASÍ</div>
+                <div className="eko-stat-sub">ALTA ACEPTACIÓN EN JÓVENES</div>
               </div>
             </div>
 
             <div className="eko-grid-3">
-              <div className="eko-pill-card">
-                <span className="eko-emoji-lg">🔋</span>
+              <div className="eko-term-card eko-pill-card">
+                <span className="eko-term-badge">[01]</span>
                 <div>
-                  <div className="eko-mini-tag">Batería</div>
-                  <div className="eko-mini-val">Estación de carga en sede</div>
+                  <div className="eko-mini-tag">BATERÍA DEL TELÉFONO</div>
+                  <div className="eko-mini-val">ESTACIÓN DE CARGA EN SEDE</div>
                 </div>
               </div>
-              <div className="eko-pill-card">
-                <span className="eko-emoji-lg">🎧</span>
+              <div className="eko-term-card eko-pill-card">
+                <span className="eko-term-badge">[02]</span>
                 <div>
-                  <div className="eko-mini-tag">Sin audífonos</div>
-                  <div className="eko-mini-val">Venta en puerta a 35 pesos</div>
+                  <div className="eko-mini-tag">SIN AUDÍFONOS PROPIOS</div>
+                  <div className="eko-mini-val">VENTA EN PUERTA A 35 PESOS</div>
                 </div>
               </div>
-              <div className="eko-pill-card">
-                <span className="eko-emoji-lg">🚪</span>
+              <div className="eko-term-card eko-pill-card">
+                <span className="eko-term-badge">[03]</span>
                 <div>
-                  <div className="eko-mini-tag">Salir de la aplicación</div>
-                  <div className="eko-mini-val">Zona Libre y regreso en 1 clic</div>
+                  <div className="eko-mini-tag">SALIR DE LA APLICACIÓN</div>
+                  <div className="eko-mini-val">ZONA LIBRE Y REGRESO EN 1 CLIC</div>
                 </div>
               </div>
             </div>
@@ -185,34 +216,46 @@ export default function PresentationDeck({
 
         {slide.id === "eko-vivo" && (
           <div className="eko-grid-2">
-            <div className="eko-panel-card">
+            <div className="eko-term-card eko-bracket-top eko-panel-card">
+              <div className="eko-win-subbar" style={{ width: "100%" }}>
+                <span>MODO_ENFOQUE.EXE</span>
+                <span className={focusPaused ? "eko-coral" : "eko-lime"}>
+                  {focusPaused ? "PAUSADO" : "ACTIVO"}
+                </span>
+              </div>
+
               <span className={`eko-status-pill ${focusPaused ? "is-coral" : "is-lime"}`}>
                 {focusPaused
-                  ? "Pausa automática · Saliste a redes"
-                  : "Modo Enfoque · Protocolo de Tiempo de Red"}
+                  ? "PAUSA AUTOMÁTICA · SALISTE A REDES"
+                  : "SINCRONIZADO · PROTOCOLO DE TIEMPO DE RED"}
               </span>
 
               <div className={`eko-eq-row ${focusPaused ? "is-paused" : ""}`}>
-                {[45, 92, 68, 100, 74, 96, 56, 86, 52].map((h, i) => (
+                {[45, 92, 68, 100, 74, 96, 56, 86, 52, 82].map((h, i) => (
                   <span
                     key={i}
                     className="eko-eq-bar"
                     style={{
                       height: `${h}%`,
-                      animationDelay: `${i * 0.1}s`,
-                      background: i % 3 === 2 ? "#c9f2e3" : "#c9f72d",
+                      animationDelay: `${i * 0.09}s`,
+                      background: i % 3 === 2 ? "#6ABD45" : "#C9F72D",
                     }}
                   />
                 ))}
               </div>
 
               <h3 className="eko-card-title">
-                {focusPaused ? "La música se detiene al instante" : "Audio sincronizado en tus audífonos"}
+                {focusPaused
+                  ? "LA MÚSICA SE DETIENE AL INSTANTE"
+                  : "AUDIO SINCRONIZADO EN TUS AUDÍFONOS"}
               </h3>
             </div>
 
-            <div className="eko-panel-card eko-panel-lime">
-              <span className="eko-kicker">Recompensa por vivir el momento</span>
+            <div className="eko-term-card eko-bracket-top eko-panel-card">
+              <div className="eko-win-subbar" style={{ width: "100%" }}>
+                <span>RULETA_BENEFICIOS.EXE</span>
+                <span className="eko-caution">PREMIOS REALES</span>
+              </div>
               <div className="eko-roulette-wrap">
                 <div className="eko-roulette-pointer" />
                 <div
@@ -226,7 +269,7 @@ export default function PresentationDeck({
                   <div className="eko-roulette-hub">EKO</div>
                 </div>
               </div>
-              <div className="eko-prize-text">{activePrize}</div>
+              <div className="eko-prize-text">&gt; {activePrize}</div>
             </div>
           </div>
         )}
@@ -234,31 +277,35 @@ export default function PresentationDeck({
         {slide.id === "ecosistema" && (
           <div className="eko-slide-col">
             <div className="eko-center-head">
-              <span className="eko-kicker">Aplicación Web Progresiva Completa</span>
+              <span className="eko-kicker">&gt;&gt; APLICACIÓN WEB PROGRESIVA COMPLETA</span>
               <h2 className="eko-section-title">
-                Todo el evento conectado en <span className="eko-lime">D3KO</span>
+                TODO EL EVENTO CONECTADO EN <span className="eko-lime">D3KO</span>
               </h2>
             </div>
 
             <div className="eko-grid-4">
-              <div className="eko-float-card eko-border-lime" style={{ animationDelay: "0s" }}>
+              <div className="eko-term-card eko-bracket-top eko-float-card" style={{ animationDelay: "0s" }}>
+                <div className="eko-win-subbar"><span>MOD_01</span><span className="eko-lime">BARRA</span></div>
                 <div className="eko-icon-box">⚡</div>
-                <h3>Barra Sin Fila</h3>
+                <h3>BARRA SIN FILA</h3>
                 <p>Pedidos con código escaneable directo al lugar uno y aviso al teléfono.</p>
               </div>
-              <div className="eko-float-card" style={{ animationDelay: "0.35s" }}>
+              <div className="eko-term-card eko-float-card" style={{ animationDelay: "0.35s" }}>
+                <div className="eko-win-subbar"><span>MOD_02</span><span className="eko-cctv">ACCESO</span></div>
                 <div className="eko-icon-box">🎫</div>
-                <h3>Boletos Digitales</h3>
+                <h3>BOLETOS DIGITALES</h3>
                 <p>Accesos con Código de Respuesta Rápida antifraude e invitaciones.</p>
               </div>
-              <div className="eko-float-card" style={{ animationDelay: "0.7s" }}>
+              <div className="eko-term-card eko-float-card" style={{ animationDelay: "0.7s" }}>
+                <div className="eko-win-subbar"><span>MOD_03</span><span className="eko-caution">SOCIAL</span></div>
                 <div className="eko-icon-box">🃏</div>
-                <h3>Karta Social</h3>
+                <h3>KARTA SOCIAL</h3>
                 <p>Ciento noventa y ocho cartas para romper el hielo en mesa sin redes.</p>
               </div>
-              <div className="eko-float-card" style={{ animationDelay: "1.05s" }}>
-                <div className="eko-icon-box">🎨</div>
-                <h3>Tres Estilos y Privacidad</h3>
+              <div className="eko-term-card eko-float-card" style={{ animationDelay: "1.05s" }}>
+                <div className="eko-win-subbar"><span>MOD_04</span><span className="eko-lime">SISTEMA</span></div>
+                <div className="eko-icon-box">🖥️</div>
+                <h3>TRES ESTILOS Y PRIVACIDAD</h3>
                 <p>Terminal, Wii y Aura más protección legal de datos personales.</p>
               </div>
             </div>
@@ -268,8 +315,8 @@ export default function PresentationDeck({
         {slide.id === "paquetes" && (
           <div className="eko-slide-col">
             <div className="eko-banner-row">
-              <span className="eko-badge-solid">0 pesos para quien asiste a la fiesta</span>
-              <span className="eko-badge-ghost">Venta directa a locales y organizadores</span>
+              <span className="eko-badge-solid">0 PESOS PARA QUIEN ASISTE A LA FIESTA</span>
+              <span className="eko-badge-ghost">VENTA DIRECTA A LOCALES Y ORGANIZADORES</span>
             </div>
 
             <div className="eko-grid-3">
@@ -278,18 +325,21 @@ export default function PresentationDeck({
                 return (
                   <div
                     key={pkg.name}
-                    className={`eko-pkg-card ${active ? "is-active" : ""}`}
+                    className={`eko-term-card eko-pkg-card ${active ? "is-active eko-bracket-top" : ""}`}
                   >
                     <div>
-                      <div className="eko-pkg-head">
-                        <h3>{pkg.name}</h3>
-                        {active && <span className="eko-pkg-tag">Destacado</span>}
+                      <div className="eko-win-subbar">
+                        <span>PLAN_0{idx + 1}</span>
+                        <span className={active ? "eko-lime" : "eko-cctv"}>
+                          {active ? "SELECCIONADO" : "DISPONIBLE"}
+                        </span>
                       </div>
+                      <h3 className="eko-pkg-title">{pkg.name}</h3>
                       <div className="eko-pkg-target">{pkg.target}</div>
 
                       <div className="eko-cap-block">
                         <div className="eko-cap-row">
-                          <span>Capacidad simultánea</span>
+                          <span>CAPACIDAD SIMULTÁNEA</span>
                           <strong>{pkg.people}</strong>
                         </div>
                         <div className="eko-cap-track">
@@ -298,7 +348,7 @@ export default function PresentationDeck({
                       </div>
 
                       <div className="eko-drinks-box">
-                        <span>Dinámica de tragos</span>
+                        <span>&gt; DINÁMICA DE TRAGOS</span>
                         <p>{pkg.drinks}</p>
                       </div>
                     </div>
@@ -317,44 +367,44 @@ export default function PresentationDeck({
         {slide.id === "internacional" && (
           <div className="eko-slide-col">
             <h2 className="eko-section-title">
-              Exportación Digital <span className="eko-lime">sin Aduanas Físicas</span>
+              EXPORTACIÓN DIGITAL <span className="eko-lime">SIN ADUANAS FÍSICAS</span>
             </h2>
 
             <div className="eko-grid-2">
-              <div className="eko-intl-card is-no">
-                <div className="eko-intl-top">
-                  <span className="eko-coral">No aplica a nuestra aplicación</span>
-                  <span>🚢</span>
+              <div className="eko-term-card eko-intl-card is-no">
+                <div className="eko-win-subbar">
+                  <span className="eko-coral">DESCARTADO</span>
+                  <span>TRANSPORTE FÍSICO</span>
                 </div>
-                <h3 className="eko-strike">Incoterms 2020</h3>
+                <h3 className="eko-strike">INCOTERMS 2020</h3>
                 <p>Diseñados solo para mercancía tangible, fletes, empaques y despacho aduanal.</p>
               </div>
 
-              <div className="eko-intl-card is-yes">
-                <div className="eko-intl-top">
-                  <span className="eko-lime">Modo Uno · Suministro Transfronterizo</span>
-                  <span>☁️</span>
+              <div className="eko-term-card eko-bracket-top eko-intl-card is-yes">
+                <div className="eko-win-subbar">
+                  <span className="eko-lime">MODO UNO · TRANSFRONTERIZO</span>
+                  <span>NUBE</span>
                 </div>
-                <h3>Software como Servicio</h3>
+                <h3>SOFTWARE COMO SERVICIO</h3>
                 <p>Acuerdo General sobre el Comercio de Servicios de la Organización Mundial del Comercio.</p>
               </div>
             </div>
 
             <div className="eko-grid-4">
-              <div className="eko-legal-box">
-                <strong>Entrega en la nube</strong>
+              <div className="eko-term-card eko-legal-box">
+                <strong>[01] ENTREGA EN LA NUBE</strong>
                 <span>Activación inmediata de cabina y accesos</span>
               </div>
-              <div className="eko-legal-box">
-                <strong>Acuerdo de Nivel de Servicio</strong>
+              <div className="eko-term-card eko-legal-box">
+                <strong>[02] ACUERDO DE NIVEL DE SERVICIO</strong>
                 <span>Disponibilidad garantizada de 99.5 por ciento</span>
               </div>
-              <div className="eko-legal-box">
-                <strong>Propiedad Intelectual</strong>
+              <div className="eko-term-card eko-legal-box">
+                <strong>[03] PROPIEDAD INTELECTUAL</strong>
                 <span>Instituto Mexicano y Organización Mundial</span>
               </div>
-              <div className="eko-legal-box">
-                <strong>Datos y Arbitraje</strong>
+              <div className="eko-term-card eko-legal-box">
+                <strong>[04] DATOS Y ARBITRAJE</strong>
                 <span>Reglamento Europeo y Cámara de Comercio Internacional</span>
               </div>
             </div>
@@ -365,23 +415,24 @@ export default function PresentationDeck({
           <div className="eko-slide-col eko-center-col">
             <div className="eko-orb-wrap">
               <span className="eko-orb-pulse" />
-              <div className="eko-orb-core">EKO</div>
+              <img src="/logo.svg" alt="D3KO" className="eko-orb-logo" />
             </div>
             <h1 className="eko-hero-title">
-              Por un momento sientes que <span className="eko-lime">no hay nada más</span>
+              POR UN MOMENTO SIENTES QUE <span className="eko-lime">NO HAY NADA MÁS</span>
+              <span className="eko-term-cursor" />
             </h1>
-            <p className="eko-close-sub">De México para cualquier pista del mundo · d3ko.vercel.app</p>
+            <p className="eko-close-sub">&gt; DE MÉXICO PARA CUALQUIER PISTA DEL MUNDO · D3KO.VERCEL.APP</p>
           </div>
         )}
       </div>
 
-      <footer className="eko-deck-footer">
+      <footer className="eko-term-footer">
         <div className="eko-dots">
           {PRESENTATION_SLIDES.map((s, i) => (
             <span key={s.id} className={`eko-dot ${i === safeIndex ? "is-active" : ""}`} />
           ))}
         </div>
-        <div className="eko-deck-hint">Controlado en vivo desde Control Maestro</div>
+        <div className="eko-deck-hint">SYS: OPERATIVE // CONTROLADO EN VIVO DESDE CONTROL MAESTRO</div>
       </footer>
     </section>
   );
