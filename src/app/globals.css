@@ -605,7 +605,7 @@ button {
 
 /* ============================================================
    TRANSICIÓN TELEVISOR -> DIAPOSITIVAS ESTILO TERMINAL D3KO
-   (DITHER HALFTONE × WINDOWS 95 BRUTAL · ESQUINAS 0PX)
+   (FULLSCREEN PROYECTOR · DITHER HALFTONE × WINDOWS 95 BRUTAL)
    ============================================================ */
 .crt-cabinet {
   transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
@@ -632,7 +632,7 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(16px, 2.5vw, 34px);
+  padding: clamp(12px, 1.4vw, 22px);
   background-color: #020503;
   background-image:
     radial-gradient(rgba(106, 189, 69, 0.24) 1px, transparent 0),
@@ -664,8 +664,8 @@ button {
     to bottom,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.22) 3px,
-    rgba(0, 0, 0, 0.22) 4px
+    rgba(0, 0, 0, 0.2) 3px,
+    rgba(0, 0, 0, 0.2) 4px
   );
 }
 
@@ -673,10 +673,11 @@ button {
 .eko-term-footer {
   position: relative;
   z-index: 3;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   background-color: #020804;
   border: 2px solid;
   border-top-color: #6ABD45;
@@ -684,35 +685,35 @@ button {
   border-right-color: #067432;
   border-bottom-color: #067432;
   box-shadow: 4px 4px 0px #067432;
-  padding: 10px 16px;
+  padding: 10px 18px;
 }
 
 .eko-term-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
 .eko-term-logo {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   border: 1px solid #6ABD45;
 }
 
 .eko-term-tag {
-  padding: 3px 10px;
+  padding: 4px 12px;
   background: #067432;
   border: 1px solid #C9F72D;
   color: #C9F72D;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.2rem;
+  font-size: 1.45rem;
   letter-spacing: 0.08em;
 }
 
 .eko-term-cat {
-  font-size: 0.86rem;
+  font-size: clamp(0.95rem, 1.3vw, 1.25rem);
   color: #6ABD45;
   text-transform: uppercase;
   white-space: nowrap;
@@ -723,23 +724,23 @@ button {
 .eko-term-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .eko-term-counter {
-  font-size: 0.85rem;
+  font-size: clamp(0.95rem, 1.2vw, 1.2rem);
   color: #EBF1FF;
   letter-spacing: 0.08em;
 }
 
 .eko-win-btns {
   display: inline-flex;
-  gap: 4px;
+  gap: 5px;
 }
 
 .eko-win-btns span {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -750,7 +751,7 @@ button {
   border-right-color: #067432;
   border-bottom-color: #067432;
   color: #C9F72D;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
@@ -758,13 +759,14 @@ button {
   position: relative;
   z-index: 3;
   flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 16px 0;
+  max-width: none;
+  margin: 0;
+  padding: clamp(12px, 1.8vh, 24px) 0;
 }
 
 .eko-slide-enter {
@@ -782,7 +784,7 @@ button {
   height: 0.85em;
   background: #C9F72D;
   vertical-align: -0.08em;
-  margin-left: 8px;
+  margin-left: 10px;
   animation: ekoTermBlink 1s step-end infinite;
 }
 
@@ -807,11 +809,11 @@ button {
   box-shadow:
     inset 1px 1px 0px rgba(201, 247, 45, 0.2),
     inset -2px -2px 0px #000000,
-    4px 4px 0px #067432;
+    5px 5px 0px #067432;
 }
 
 .eko-bracket-top {
-  border-top: 5px solid #C9F72D !important;
+  border-top: 6px solid #C9F72D !important;
 }
 
 .eko-win-subbar {
@@ -819,10 +821,10 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px;
+  padding: 8px 14px;
   background: #020804;
   border-bottom: 1px solid #067432;
-  font-size: 0.74rem;
+  font-size: clamp(0.85rem, 1.1vw, 1.1rem);
   letter-spacing: 0.08em;
   color: #6ABD45;
   text-transform: uppercase;
@@ -830,14 +832,18 @@ button {
 
 .eko-slide-col {
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: clamp(14px, 2vw, 24px);
+  justify-content: space-between;
+  gap: clamp(14px, 2vh, 26px);
 }
 
 .eko-center-col {
   align-items: center;
+  justify-content: center;
   text-align: center;
+  gap: clamp(20px, 3vh, 36px);
 }
 
 .eko-center-head {
@@ -845,11 +851,11 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .eko-kicker {
-  font-size: 0.85rem;
+  font-size: clamp(1rem, 1.45vw, 1.45rem);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #6ABD45;
@@ -859,23 +865,24 @@ button {
   margin: 0;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: clamp(2.4rem, 5.4vw, 4.7rem);
-  line-height: 0.98;
-  letter-spacing: 0.05em;
+  font-size: clamp(3.2rem, 7.2vw, 7.2rem);
+  line-height: 0.94;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  text-shadow: 3px 3px 0px #000000;
-  max-width: 1040px;
+  text-shadow: 4px 4px 0px #000000;
+  max-width: 96%;
 }
 
 .eko-section-title {
   margin: 0;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  font-size: clamp(2.6rem, 5.2vw, 5.2rem);
+  line-height: 0.96;
   text-align: center;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  text-shadow: 2px 2px 0px #000000;
+  text-shadow: 3px 3px 0px #000000;
 }
 
 .eko-lime { color: #C9F72D; }
@@ -885,16 +892,20 @@ button {
 
 .eko-motion-box {
   width: 100%;
-  max-width: 980px;
-  margin: 0 auto;
+  max-width: none;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
 .eko-svg-arc {
+  flex: 1;
   width: 100%;
-  height: auto;
-  max-height: 260px;
-  padding: 12px 16px;
+  height: 100%;
+  max-height: 52vh;
+  padding: 12px 24px;
 }
 
 .eko-dash-flow {
@@ -919,87 +930,105 @@ button {
 
 .eko-grid-2 {
   width: 100%;
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  align-items: stretch;
 }
 
 .eko-grid-3 {
   width: 100%;
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 24px);
+  align-items: stretch;
 }
 
 .eko-grid-4 {
   width: 100%;
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 22px);
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .eko-grid-2,
+  .eko-grid-3,
+  .eko-grid-4 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .eko-stat-card {
-  padding-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 24px;
   text-align: center;
 }
 
 .eko-stat-num {
-  margin-top: 16px;
+  margin-top: 10px;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: clamp(3.4rem, 5.5vw, 5rem);
-  line-height: 0.95;
-  text-shadow: 3px 3px 0px #000000;
+  font-size: clamp(4.8rem, 9vw, 8.8rem);
+  line-height: 0.9;
+  text-shadow: 4px 4px 0px #000000;
 }
 
 .eko-stat-label {
-  margin-top: 8px;
-  padding: 0 12px;
+  margin-top: 6px;
+  padding: 0 14px;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.45rem;
+  font-size: clamp(1.7rem, 2.5vw, 2.5rem);
   color: #EBF1FF;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .eko-stat-sub {
-  margin-top: 2px;
-  padding: 0 12px;
-  font-size: 0.76rem;
+  margin-top: 4px;
+  padding: 0 14px;
+  font-size: clamp(0.9rem, 1.2vw, 1.18rem);
   color: #6ABD45;
 }
 
 .eko-pill-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 16px;
+  padding: 18px 20px;
 }
 
 .eko-term-badge {
-  padding: 6px 10px;
+  padding: 8px 14px;
   background: #067432;
-  border: 1px solid #C9F72D;
+  border: 2px solid #C9F72D;
   color: #C9F72D;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.35rem;
+  font-size: clamp(1.6rem, 2.2vw, 2.2rem);
 }
 
-.eko-mini-tag { font-size: 0.72rem; color: #6ABD45; letter-spacing: 0.08em; }
-.eko-mini-val { font-size: 0.92rem; color: #EBF1FF; margin-top: 3px; }
+.eko-mini-tag { font-size: clamp(0.85rem, 1.1vw, 1.05rem); color: #6ABD45; letter-spacing: 0.08em; }
+.eko-mini-val { font-size: clamp(1.1rem, 1.55vw, 1.5rem); color: #EBF1FF; margin-top: 4px; }
 
 .eko-panel-card {
-  padding-bottom: 26px;
+  height: 100%;
+  padding-bottom: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   text-align: center;
-  gap: 18px;
+  gap: 20px;
 }
 
 .eko-status-pill {
-  padding: 6px 14px;
+  padding: 10px 20px;
   border: 2px solid;
-  font-size: 0.76rem;
+  font-size: clamp(0.95rem, 1.3vw, 1.28rem);
   letter-spacing: 0.08em;
 }
 
@@ -1010,14 +1039,14 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 8px;
-  height: 112px;
-  padding: 0 16px;
+  gap: clamp(10px, 1.2vw, 16px);
+  height: clamp(150px, 26vh, 250px);
+  padding: 0 20px;
 }
 
 .eko-eq-bar {
-  width: 14px;
-  border: 1px solid #000;
+  width: clamp(18px, 2vw, 28px);
+  border: 2px solid #000;
   transform-origin: bottom center;
   animation: ekoEqAnim 0.75s steps(5, end) infinite;
 }
@@ -1035,18 +1064,18 @@ button {
 
 .eko-card-title {
   margin: 0;
-  padding: 0 16px;
+  padding: 0 20px;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: 1.75rem;
+  font-size: clamp(2rem, 3.1vw, 3.1rem);
   letter-spacing: 0.05em;
   text-shadow: 2px 2px 0px #000;
 }
 
 .eko-roulette-wrap {
   position: relative;
-  width: 184px;
-  height: 184px;
+  width: clamp(210px, 30vh, 290px);
+  height: clamp(210px, 30vh, 290px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1054,20 +1083,20 @@ button {
 
 .eko-roulette-pointer {
   position: absolute;
-  top: -4px;
+  top: -8px;
   z-index: 4;
   width: 0;
   height: 0;
-  border-left: 11px solid transparent;
-  border-right: 11px solid transparent;
-  border-top: 18px solid #C9F72D;
+  border-left: 15px solid transparent;
+  border-right: 15px solid transparent;
+  border-top: 24px solid #C9F72D;
 }
 
 .eko-roulette-wheel {
-  width: 168px;
-  height: 168px;
-  border: 3px solid #C9F72D;
-  box-shadow: 4px 4px 0px #067432;
+  width: 92%;
+  height: 92%;
+  border: 4px solid #C9F72D;
+  box-shadow: 6px 6px 0px #067432;
   position: relative;
   display: flex;
   align-items: center;
@@ -1076,20 +1105,20 @@ button {
   transition: transform 2.1s cubic-bezier(0.12, 0.88, 0.22, 1);
 }
 
-.eko-r-icon { position: absolute; font-size: 1.35rem; }
-.r-top { top: 16px; left: 50%; transform: translateX(-50%); }
-.r-right { right: 16px; top: 50%; transform: translateY(-50%); }
-.r-bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
-.r-left { left: 16px; top: 50%; transform: translateY(-50%); }
+.eko-r-icon { position: absolute; font-size: clamp(1.8rem, 2.8vw, 2.6rem); }
+.r-top { top: 20px; left: 50%; transform: translateX(-50%); }
+.r-right { right: 20px; top: 50%; transform: translateY(-50%); }
+.r-bottom { bottom: 20px; left: 50%; transform: translateX(-50%); }
+.r-left { left: 20px; top: 50%; transform: translateY(-50%); }
 
 .eko-roulette-hub {
-  width: 54px;
-  height: 54px;
+  width: 74px;
+  height: 74px;
   background: #000;
-  border: 2px solid #C9F72D;
+  border: 3px solid #C9F72D;
   color: #C9F72D;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.3rem;
+  font-size: 1.8rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1097,49 +1126,51 @@ button {
 
 .eko-prize-text {
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.8rem;
+  font-size: clamp(2.1rem, 3.2vw, 3.2rem);
   color: #C9F72D;
   letter-spacing: 0.06em;
 }
 
 .eko-float-card {
-  padding-bottom: 20px;
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 14px;
   animation: ekoFloat 3.8s steps(4, end) infinite;
 }
 
 @keyframes ekoFloat {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-7px); }
 }
 
 .eko-icon-box {
-  margin: 8px 16px 0;
-  width: 46px;
-  height: 46px;
+  margin: 12px 18px 0;
+  width: 68px;
+  height: 68px;
   background: #020804;
   border: 2px solid #6ABD45;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.45rem;
+  font-size: 2.2rem;
 }
 
 .eko-float-card h3 {
   margin: 0;
-  padding: 0 16px;
+  padding: 0 18px;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: 1.55rem;
+  font-size: clamp(1.9rem, 2.6vw, 2.6rem);
+  line-height: 1;
   color: #C9F72D;
 }
 
 .eko-float-card p {
   margin: 0;
-  padding: 0 16px;
-  font-size: 0.82rem;
+  padding: 0 18px;
+  font-size: clamp(0.96rem, 1.25vw, 1.25rem);
   color: #EBF1FF;
   line-height: 1.45;
 }
@@ -1148,28 +1179,28 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .eko-badge-solid {
-  padding: 8px 18px;
+  padding: 10px 24px;
   background: #C9F72D;
   color: #000000;
   border: 2px solid #067432;
-  box-shadow: 4px 4px 0px #067432;
+  box-shadow: 5px 5px 0px #067432;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.35rem;
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
   letter-spacing: 0.06em;
 }
 
 .eko-badge-ghost {
-  padding: 8px 18px;
+  padding: 10px 24px;
   background: #030A05;
   color: #EBF1FF;
   border: 2px solid #6ABD45;
-  box-shadow: 4px 4px 0px #067432;
+  box-shadow: 5px 5px 0px #067432;
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.35rem;
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
   letter-spacing: 0.06em;
 }
 
@@ -1177,97 +1208,102 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   transition: transform 0.15s steps(3, end), box-shadow 0.15s steps(3, end);
 }
 
 .eko-pkg-card.is-active {
-  transform: translate(-2px, -4px);
+  transform: translate(-3px, -5px);
   box-shadow:
     inset 1px 1px 0px rgba(201, 247, 45, 0.35),
     inset -2px -2px 0px #000,
-    6px 6px 0px #C9F72D;
+    7px 7px 0px #C9F72D;
 }
 
 .eko-pkg-title {
-  margin: 14px 16px 0;
+  margin: 16px 20px 0;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: 1.85rem;
+  font-size: clamp(2.1rem, 3vw, 3rem);
+  line-height: 1;
   color: #EBF1FF;
 }
 
-.eko-pkg-target { padding: 0 16px; font-size: 0.78rem; color: #6ABD45; }
+.eko-pkg-target { padding: 4px 20px 0; font-size: clamp(0.92rem, 1.2vw, 1.15rem); color: #6ABD45; }
 
-.eko-cap-block { margin: 14px 16px 0; }
-.eko-cap-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px; color: #6ABD45; }
+.eko-cap-block { margin: 18px 20px 0; }
+.eko-cap-row { display: flex; justify-content: space-between; font-size: clamp(0.88rem, 1.15vw, 1.12rem); margin-bottom: 8px; color: #6ABD45; }
 .eko-cap-row strong { color: #EBF1FF; }
-.eko-cap-track { width: 100%; height: 12px; background: #000; border: 1px solid #6ABD45; padding: 2px; }
-.eko-cap-fill { height: 100%; background: repeating-linear-gradient(90deg, #C9F72D 0px, #C9F72D 10px, #067432 10px, #067432 13px); }
+.eko-cap-track { width: 100%; height: 18px; background: #000; border: 2px solid #6ABD45; padding: 3px; }
+.eko-cap-fill { height: 100%; background: repeating-linear-gradient(90deg, #C9F72D 0px, #C9F72D 12px, #067432 12px, #067432 16px); }
 
 .eko-drinks-box {
-  margin: 14px 16px 0;
-  padding: 10px 12px;
+  margin: 18px 20px 0;
+  padding: 14px 16px;
   background: #020804;
   border: 1px solid #067432;
 }
 
-.eko-drinks-box span { font-size: 0.72rem; color: #BD9945; letter-spacing: 0.08em; }
-.eko-drinks-box p { margin: 4px 0 0; font-size: 0.8rem; color: #EBF1FF; line-height: 1.38; }
+.eko-drinks-box span { font-size: clamp(0.82rem, 1.05vw, 1rem); color: #BD9945; letter-spacing: 0.08em; }
+.eko-drinks-box p { margin: 6px 0 0; font-size: clamp(0.94rem, 1.2vw, 1.18rem); color: #EBF1FF; line-height: 1.4; }
 
 .eko-pkg-price {
-  margin: 0 16px 16px;
-  padding-top: 12px;
-  border-top: 1px dashed #067432;
+  margin: 0 20px 20px;
+  padding-top: 14px;
+  border-top: 2px dashed #067432;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
 }
 
 .eko-pkg-price strong {
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 2.5rem;
+  font-size: clamp(3rem, 4.4vw, 4.4rem);
   color: #C9F72D;
-  line-height: 1;
+  line-height: 0.95;
 }
-.eko-pkg-price span { font-size: 0.74rem; color: #6ABD45; }
+.eko-pkg-price span { font-size: clamp(0.85rem, 1.1vw, 1.05rem); color: #6ABD45; }
 
 .eko-intl-card {
-  padding-bottom: 20px;
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.eko-intl-card.is-no { border-top-color: #FF4D2E; border-left-color: #FF4D2E; box-shadow: 4px 4px 0px #7a1c0e; }
+.eko-intl-card.is-no { border-top-color: #FF4D2E; border-left-color: #FF4D2E; box-shadow: 5px 5px 0px #7a1c0e; }
 .eko-intl-card h3 {
-  margin: 10px 16px 0;
+  margin: 10px 20px 0;
   font-family: var(--font-osd), "VT323", monospace;
   font-weight: 400;
-  font-size: 2.1rem;
+  font-size: clamp(2.4rem, 3.8vw, 3.8rem);
+  line-height: 0.96;
 }
 .eko-strike { text-decoration: line-through; color: rgba(235, 241, 255, 0.5); }
-.eko-intl-card p { margin: 0 16px; font-size: 0.86rem; color: #EBF1FF; line-height: 1.45; }
+.eko-intl-card p { margin: 0 20px; font-size: clamp(1rem, 1.35vw, 1.32rem); color: #EBF1FF; line-height: 1.45; }
 
 .eko-legal-box {
-  padding: 14px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  justify-content: center;
+  gap: 8px;
 }
 
 .eko-legal-box strong {
   font-family: var(--font-osd), "VT323", monospace;
-  font-size: 1.25rem;
+  font-size: clamp(1.55rem, 2.1vw, 2.1rem);
+  line-height: 1;
   color: #C9F72D;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
-.eko-legal-box span { font-size: 0.76rem; color: #EBF1FF; }
+.eko-legal-box span { font-size: clamp(0.9rem, 1.15vw, 1.14rem); color: #EBF1FF; line-height: 1.35; }
 
 .eko-orb-wrap {
   position: relative;
-  width: 118px;
-  height: 118px;
+  width: clamp(140px, 22vh, 210px);
+  height: clamp(140px, 22vh, 210px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1275,26 +1311,26 @@ button {
 
 .eko-orb-pulse {
   position: absolute;
-  inset: -8px;
-  border: 2px solid #C9F72D;
+  inset: -12px;
+  border: 3px solid #C9F72D;
   animation: ekoPulse 2s steps(6, end) infinite;
 }
 
 .eko-orb-logo {
-  width: 104px;
-  height: 104px;
-  border: 2px solid #C9F72D;
-  box-shadow: 5px 5px 0px #067432;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #C9F72D;
+  box-shadow: 7px 7px 0px #067432;
 }
 
 .eko-close-sub {
   margin: 0;
-  font-size: 1rem;
+  font-size: clamp(1.2rem, 2vw, 1.9rem);
   color: #6ABD45;
   letter-spacing: 0.08em;
 }
 
-.eko-dots { display: flex; gap: 6px; align-items: center; }
-.eko-dot { width: 10px; height: 10px; background: #030A05; border: 1px solid #067432; }
-.eko-dot.is-active { width: 28px; background: #C9F72D; border-color: #C9F72D; }
-.eko-deck-hint { font-size: 0.74rem; color: #6ABD45; letter-spacing: 0.08em; }
+.eko-dots { display: flex; gap: 8px; align-items: center; }
+.eko-dot { width: 12px; height: 12px; background: #030A05; border: 1px solid #067432; }
+.eko-dot.is-active { width: 38px; background: #C9F72D; border-color: #C9F72D; }
+.eko-deck-hint { font-size: clamp(0.85rem, 1.1vw, 1.08rem); color: #6ABD45; letter-spacing: 0.08em; }
