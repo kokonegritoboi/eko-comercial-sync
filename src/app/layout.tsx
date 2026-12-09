@@ -15,14 +15,15 @@ const techMono = Share_Tech_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EKO VHS // TV CRT + Control Remoto Sincronizado",
-  description: "Experiencia retro CRT/VHS con sincronización de baja latencia entre pantalla TV y teléfonos como controles.",
+  title: "D3KO // Módulo EKO — Experiencia Interactiva 3D",
+  description:
+    "Entorno interactivo 3D estilo PS2 / Boiler Room para explorar D3KO, el módulo EKO, el comercial oficial y el modelo de exportación digital.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={`${vt323.variable} ${techMono.variable}`}>
-      <body>{children}</body>
+      <body style={{ margin: 0, padding: 0, backgroundColor: "#05080b" }}>{children}</body>
     </html>
   );
 }
