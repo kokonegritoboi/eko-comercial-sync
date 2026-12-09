@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
   <style>
     :root {
       --bg: #090314;
@@ -1710,9 +1712,10 @@
         new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
         new THREE.MeshPhongMaterial({
           map: loadEnvPSX('/textures/psx/floor_concrete.jpg', 10, 8),
-          color: 0x626b75,
+          color: 0x8e99a6,
+          emissive: 0x0b1014,
           flatShading: true,
-          shininess: 10
+          shininess: 12
         })
       );
       floorMesh.rotation.x = -Math.PI / 2;
@@ -2940,6 +2943,7 @@
 
         const skinned = new THREE.SkinnedMesh(template.geo, template.mat);
         skinned.add(bRoot);
+        skinned.updateMatrixWorld(true);
         skinned.bind(skeleton);
         skinned.frustumCulled = false;
 
@@ -3030,6 +3034,94 @@
             }
           }, undefined, function () {});
         });
+      }
+
+      // ==========================================
+      // REAL LOW-POLY .FBX CLUB PROPS & PS1 CANS (PROGRESSIVE ASYNC LOADER)
+      // ==========================================
+      if (typeof THREE.FBXLoader === 'function') {
+        const fbxLoader = new THREE.FBXLoader();
+        const cansTex = psxLoader.load('/models/props/cans_tex.png');
+        cansTex.magFilter = THREE.NearestFilter;
+        cansTex.minFilter = THREE.NearestFilter;
+
+        function placeNormalizedFBX(url, targetH, placements, opts) {
+          fbxLoader.load(url, function (obj) {
+            obj.traverse(function (ch) {
+              if (ch.isMesh) {
+                if (opts && opts.useCansTex) {
+                  ch.material = new THREE.MeshPhongMaterial({ map: cansTex, color: 0xffffff, flatShading: true, shininess: 22 });
+                } else {
+                  const col = (opts && opts.color) || 0x3b4454;
+                  ch.material = new THREE.MeshPhongMaterial({
+                    map: (opts && opts.map) || null,
+                    color: col,
+                    flatShading: true,
+                    shininess: 16
+                  });
+                }
+              }
+            });
+            const box = new THREE.Box3().setFromObject(obj);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const maxDim = Math.max(0.001, size.y);
+            const s = targetH / maxDim;
+            const center = new THREE.Vector3();
+            box.getCenter(center);
+
+            placements.forEach(function (pl) {
+              const clone = obj.clone(true);
+              const wrapG = new THREE.Group();
+              clone.scale.set(s, s, s);
+              clone.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+              wrapG.add(clone);
+              wrapG.position.set(pl.x, pl.y || 0, pl.z);
+              wrapG.rotation.y = pl.ry || 0;
+              scene.add(wrapG);
+            });
+          }, undefined, function () {});
+        }
+
+        // Extra real PA Speakers flanking stage edges
+        placeNormalizedFBX('/models/props/speaker_01.fbx', 1.55, [
+          { x: -6.4, y: 0, z: -9.6, ry: 0.25 },
+          { x: 6.4, y: 0, z: -9.6, ry: -0.25 }
+        ], { color: 0x1b202b, map: texMetal });
+
+        // Real Club Crowd Barriers framing DJ stage flanks
+        placeNormalizedFBX('/models/props/barrier.fbx', 1.05, [
+          { x: -4.2, y: 0, z: -7.9, ry: 0 },
+          { x: 4.2, y: 0, z: -7.9, ry: 0 }
+        ], { color: 0x4b5563, map: texMetal });
+
+        // Real Storage Crates by stage corners & bar
+        placeNormalizedFBX('/models/props/crate.fbx', 0.85, [
+          { x: -9.0, y: 0, z: -11.4, ry: 0.35 },
+          { x: 9.0, y: 0, z: -11.4, ry: -0.4 },
+          { x: -15.8, y: 0, z: 6.8, ry: 0.15 }
+        ], { color: 0x7c6852, map: texCrates });
+
+        // Real Bottle clusters on the bar counter
+        placeNormalizedFBX('/models/props/bottles_01.fbx', 0.42, [
+          { x: -13.9, y: 1.28, z: -3.2, ry: 0.4 },
+          { x: -13.9, y: 1.28, z: 2.4, ry: -0.6 }
+        ], { color: 0x22d3ee });
+
+        // Real PS1 Soda/Beer Cans on bar, cocktail tables & VIP coffee table
+        placeNormalizedFBX('/models/props/can_a.fbx', 0.20, [
+          { x: -13.6, y: 1.28, z: -1.4, ry: 0.2 },
+          { x: -10.6, y: 1.17, z: 8.15, ry: 1.1 },
+          { x: 10.6, y: 1.17, z: 7.85, ry: 2.3 },
+          { x: 12.6, y: 0.60, z: 4.35, ry: 0.7 }
+        ], { useCansTex: true });
+
+        placeNormalizedFBX('/models/props/can_b.fbx', 0.20, [
+          { x: -13.7, y: 1.28, z: 1.8, ry: 1.5 },
+          { x: -10.1, y: 1.17, z: -5.35, ry: 0.5 },
+          { x: 10.45, y: 1.17, z: -5.6, ry: 2.8 },
+          { x: 13.0, y: 0.60, z: 3.55, ry: 1.9 }
+        ], { useCansTex: true });
       }
 
       // Dust Motes
@@ -3551,6 +3643,8 @@
       function enterClub() {
         state.started = true;
         welcomeOverlay.classList.add('hidden');
+        resize();
+        if (!rafId) rafId = requestAnimationFrame(animate);
         initAudio();
         try { tvVideoEl.play().catch(function(){}); } catch(e) {}
       }
@@ -4008,15 +4102,19 @@
 
       let lastTs = 0, rafId = null;
       function animate(ts) {
-        if (!lastTs) lastTs = ts;
-        const dt = Math.min(0.05, (ts - lastTs) / 1000);
-        lastTs = ts;
-        update(dt);
-        renderer.render(scene, camera);
         rafId = requestAnimationFrame(animate);
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        try {
+          update(dt);
+          renderer.render(scene, camera);
+        } catch (err) {
+          console.error('[D3KO 3D Render Error]', err);
+        }
       }
 
-      window.onload = function () {
+      function bootClub3D() {
         resize();
         setChannel(2);
         updateGuideCounter();
@@ -4025,7 +4123,11 @@
         updateTvTexture(0, CHANNELS[0]);
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(animate);
-      };
+      }
+
+      // Start immediately (do not wait for window.onload which can hang in iframes/fonts)
+      bootClub3D();
+      window.addEventListener('load', resize);
     })();
   </script>
 </body>
