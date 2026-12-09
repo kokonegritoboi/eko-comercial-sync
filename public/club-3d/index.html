@@ -1698,6 +1698,14 @@
       // ==========================================
       // DETAILED CLUB ARCHITECTURE & STAGE
       // ==========================================
+      const psxLoader = new THREE.TextureLoader();
+      function loadEnvPSX(url, rx, ry) {
+        const t = psxLoader.load(url);
+        t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry);
+        t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+        return t;
+      }
       const floorMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
         new THREE.MeshPhongMaterial({
@@ -1836,14 +1844,6 @@
       });
 
       // Walls & Glowing Vertical Light Stacks
-      const psxLoader = new THREE.TextureLoader();
-      function loadEnvPSX(url, rx, ry) {
-        const t = psxLoader.load(url);
-        t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-        t.repeat.set(rx, ry);
-        t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
-        return t;
-      }
       const wallMat = new THREE.MeshLambertMaterial({ map: loadEnvPSX('/textures/psx/concrete.jpg', 7, 2.5), color: 0x9aa4b2 });
       trussMat.map = loadEnvPSX('/textures/psx/metal.jpg', 3, 1); trussMat.needsUpdate = true;
       ceilMesh.material = new THREE.MeshLambertMaterial({ map: loadEnvPSX('/textures/psx/ceiling.jpg', 6, 5), color: 0x384452 });
