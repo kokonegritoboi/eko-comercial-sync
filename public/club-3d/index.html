@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EKO // Experiencia Interactiva 3D — D3KO</title>
+  <title>D3KO_OS // MÓDULO EKO · CLUB 3D INTERACTIVO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <style>
@@ -642,6 +645,338 @@
       .pkg-grid, .stat-row { grid-template-columns: 1fr; }
       #zone-banner { bottom: 96px; flex-direction: column; align-items: stretch; }
     }
+
+    /* ======================================================
+       D3KO TERMINAL OS THEME + FULLSCREEN ANIMATED MODULES
+       ====================================================== */
+    :root {
+      --bg: #040406;
+      --panel: rgba(5, 8, 11, 0.92);
+      --border: rgba(16, 255, 106, 0.45);
+      --accent: #10ff6a;
+      --accent-soft: rgba(16, 255, 106, 0.14);
+      --cyan: #32d8ea;
+      --lime: #69ff87;
+      --red: #ff3131;
+      --text: #e6f4ea;
+      --muted: #7f9a8a;
+      --font-mono: 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-osd: 'VT323', 'Share Tech Mono', monospace;
+      --font-sans: 'Share Tech Mono', ui-monospace, monospace;
+    }
+
+    body {
+      background: #040406;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    .hud-card, .btn, .dock, #zone-banner, .mini-hint, .dpad-btn, .modal-card {
+      border-radius: 0 !important;
+      font-family: var(--font-mono) !important;
+      background: rgba(4, 7, 9, 0.90) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(16, 255, 106, 0.04) !important;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-card {
+      position: relative;
+      border-left: 3px solid var(--accent) !important;
+    }
+
+    .brand-row {
+      font-family: var(--font-osd) !important;
+      font-size: 20px !important;
+      letter-spacing: 0.08em !important;
+      color: var(--accent) !important;
+      text-shadow: 0 0 10px var(--accent-soft);
+    }
+
+    .meta-row {
+      font-size: 11px !important;
+      text-transform: uppercase;
+      color: var(--muted) !important;
+    }
+
+    .meta-row strong {
+      color: #ffffff !important;
+    }
+
+    .btn {
+      text-transform: uppercase;
+      font-size: 11px !important;
+      letter-spacing: 0.06em;
+      color: var(--text) !important;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover, .btn.active {
+      background: var(--accent-soft) !important;
+      border-color: var(--accent) !important;
+      color: var(--accent) !important;
+      box-shadow: 0 0 12px var(--accent-soft) !important;
+    }
+
+    .btn-key {
+      border-radius: 0 !important;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.7) !important;
+      color: var(--accent) !important;
+    }
+
+    .channel-btn, .react-btn {
+      border-radius: 0 !important;
+      font-family: var(--font-mono) !important;
+    }
+
+    .channel-btn.active {
+      background: rgba(16, 255, 106, 0.14) !important;
+      border: 1px solid currentColor !important;
+    }
+
+    #zone-banner {
+      border-left: 3px solid var(--accent) !important;
+      border-right: 3px solid var(--accent) !important;
+    }
+
+    #btn-open-station, .enter-btn, .close-x {
+      border-radius: 0 !important;
+      font-family: var(--font-mono) !important;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--accent) !important;
+      color: #030604 !important;
+      border: 1px solid var(--accent) !important;
+      font-weight: 700 !important;
+    }
+
+    .close-x {
+      background: rgba(255, 49, 49, 0.14) !important;
+      color: #ff6b6b !important;
+      border: 1px solid rgba(255, 49, 49, 0.55) !important;
+    }
+    .close-x:hover {
+      background: #ff3131 !important;
+      color: #050507 !important;
+    }
+
+    .welcome-tag {
+      border-radius: 0 !important;
+      font-family: var(--font-mono) !important;
+      background: var(--accent-soft) !important;
+      border: 1px solid var(--accent) !important;
+      color: var(--accent) !important;
+      letter-spacing: 0.1em;
+    }
+
+    .ctrl-item, .station-row, .stat-card, .pkg-card, .focus-box, .wheel-wrap, .latency-box {
+      border-radius: 0 !important;
+      background: rgba(6, 11, 13, 0.88) !important;
+      border: 1px solid rgba(16, 255, 106, 0.28) !important;
+    }
+
+    kbd {
+      border-radius: 0 !important;
+      border: 1px solid var(--accent) !important;
+      background: rgba(16, 255, 106, 0.12) !important;
+      color: var(--accent) !important;
+      font-family: var(--font-mono) !important;
+    }
+
+    /* FULLSCREEN ANIMATED TERMINAL MODULE OVERLAY */
+    #station-overlay {
+      padding: 0 !important;
+      background: rgba(2, 4, 6, 0.96) !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+    }
+
+    #station-overlay .modal-card.term-fullscreen {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: #040608 !important;
+      border: none !important;
+      position: relative;
+      overflow: hidden;
+      animation: termBoot 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #station-overlay .modal-card.term-fullscreen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(16, 255, 106, 0.03) 0px,
+        rgba(16, 255, 106, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 20;
+    }
+
+    .term-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #070c10;
+      border-bottom: 1px solid var(--accent);
+      flex-shrink: 0;
+      z-index: 25;
+      flex-wrap: wrap;
+    }
+
+    .term-sys {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .term-cursor {
+      display: inline-block;
+      width: 9px;
+      height: 15px;
+      background: var(--accent);
+      vertical-align: middle;
+      margin-left: 6px;
+      animation: termBlink 0.9s steps(2, start) infinite;
+    }
+
+    .term-pips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .term-pip {
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid rgba(16, 255, 106, 0.28);
+      background: rgba(4, 8, 10, 0.9);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .term-pip:hover { border-color: var(--accent); color: var(--text); }
+    .term-pip.visited { border-color: rgba(16, 255, 106, 0.55); color: #9efcb9; }
+    .term-pip.current {
+      background: var(--accent);
+      color: #030604;
+      border-color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--accent-soft);
+    }
+
+    .term-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 28px 36px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .term-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .term-inner #st-title {
+      font-family: var(--font-osd) !important;
+      font-size: clamp(28px, 4.2vw, 44px) !important;
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      color: #ffffff !important;
+      text-transform: uppercase;
+      margin: 12px 0 20px !important;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed rgba(16, 255, 106, 0.35);
+      text-shadow: 0 0 14px var(--accent-soft);
+      animation: termRowIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .term-boot-line {
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+      animation: termRowIn 0.22s ease both;
+    }
+
+    #st-body > * {
+      animation: termRowIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    #st-body > *:nth-child(1) { animation-delay: 0.06s; }
+    #st-body > *:nth-child(2) { animation-delay: 0.13s; }
+    #st-body > *:nth-child(3) { animation-delay: 0.20s; }
+    #st-body > *:nth-child(4) { animation-delay: 0.27s; }
+    #st-body > *:nth-child(5) { animation-delay: 0.34s; }
+    #st-body > *:nth-child(6) { animation-delay: 0.41s; }
+
+    .term-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #070c10;
+      border-top: 1px solid rgba(16, 255, 106, 0.38);
+      flex-shrink: 0;
+      z-index: 25;
+      flex-wrap: wrap;
+    }
+
+    .term-nav-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 16px;
+      background: rgba(16, 255, 106, 0.08);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all 0.14s ease;
+    }
+    .term-nav-btn:hover {
+      background: var(--accent);
+      color: #030604;
+    }
+
+    .term-status-hint {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    @keyframes termBoot {
+      0% { opacity: 0; transform: scaleY(0.06) scaleX(0.96); filter: brightness(2.2); }
+      55% { opacity: 1; transform: scaleY(1.01) scaleX(1); filter: brightness(1.25); }
+      100% { opacity: 1; transform: scaleY(1) scaleX(1); filter: brightness(1); }
+    }
+
+    @keyframes termRowIn {
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes termBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
   </style>
 </head>
 <body>
@@ -764,15 +1099,31 @@
       </div>
     </div>
 
-    <!-- Interactive Station Modal -->
+    <!-- Interactive Station Modal (D3KO Terminal Fullscreen) -->
     <div id="station-overlay" class="overlay hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <div class="welcome-tag" id="st-tag">ESTACIÓN</div>
-          <button class="close-x" id="btn-close-station" type="button">CERRAR [ESC]</button>
+      <div class="modal-card term-fullscreen" id="term-modal-card">
+        <div class="term-topbar">
+          <div class="term-sys">
+            <span class="pulse-dot" style="background:var(--accent);box-shadow:0 0 8px var(--accent)"></span>
+            <span>D3KO_OS // MÓDULO EKO</span>
+            <span style="color:var(--muted)">|</span>
+            <span id="st-tag" style="color:var(--cyan)">ESTACIÓN</span>
+          </div>
+          <div class="term-pips" id="term-pips"></div>
+          <button class="close-x" id="btn-close-station" type="button">[X] CERRAR [ESC]</button>
         </div>
-        <h2 id="st-title">Título</h2>
-        <div id="st-body"></div>
+        <div class="term-scroll" id="term-scroll">
+          <div class="term-inner">
+            <div class="term-boot-line" id="term-boot-line">&gt; MOUNTING MODULE... OK<span class="term-cursor"></span></div>
+            <h2 id="st-title">Título</h2>
+            <div id="st-body"></div>
+          </div>
+        </div>
+        <div class="term-footer">
+          <button class="term-nav-btn" id="btn-prev-station" type="button">← MÓDULO ANTERIOR [←]</button>
+          <div class="term-status-hint" id="term-footer-meta">GRUPO 701 · UTVAM · MERCADOTECNIA INTERNACIONAL</div>
+          <button class="term-nav-btn" id="btn-next-station" type="button">SIGUIENTE MÓDULO [→] →</button>
+        </div>
       </div>
     </div>
 
@@ -976,14 +1327,13 @@
         { minX: -17.5, maxX: -13.2, minZ: -6.2, maxZ: 5.8 },
         { minX: 13.0, maxX: 17.5, minZ: -5.4, maxZ: -0.6 },
         { minX: 13.2, maxX: 17.5, minZ: 1.6, maxZ: 6.4 },
-        // 4 Pillars
-        { minX: -9.8, maxX: -8.2, minZ: -5.8, maxZ: -4.2 },
-        { minX: 8.2, maxX: 9.8, minZ: -5.8, maxZ: -4.2 },
-        { minX: -9.8, maxX: -8.2, minZ: 4.2, maxZ: 5.8 },
-        { minX: 8.2, maxX: 9.8, minZ: 4.2, maxZ: 5.8 },
-        // 4 Cocktail tables
+        // 4 Cocktail tables (pillars removed for open Boiler Room sightlines)
         { minX: -11.4, maxX: -10.2, minZ: 7.4, maxZ: 8.6 },
-        { minX: 10.2, maxX: 11.4, minZ: 7.4, maxZ: 8.6 }
+        { minX: 10.2, maxX: 11.4, minZ: 7.4, maxZ: 8.6 },
+        { minX: -10.9, maxX: -9.7, minZ: -6.1, maxZ: -4.9 },
+        { minX: 9.7, maxX: 10.9, minZ: -6.1, maxZ: -4.9 },
+        // VIP Coffee Table
+        { minX: 12.1, maxX: 13.5, minZ: 2.9, maxZ: 5.1 }
       ];
 
       // 5 Interactive Presentation Stations + Entrance
@@ -1350,7 +1700,12 @@
       // ==========================================
       const floorMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
-        new THREE.MeshBasicMaterial({ map: floorTex })
+        new THREE.MeshPhongMaterial({
+          map: loadEnvPSX('/textures/psx/floor_concrete.jpg', 10, 8),
+          color: 0x626b75,
+          flatShading: true,
+          shininess: 10
+        })
       );
       floorMesh.rotation.x = -Math.PI / 2;
       scene.add(floorMesh);
@@ -1534,13 +1889,7 @@
       const neonPrimaryMat = new THREE.MeshBasicMaterial({ color: 0xff2ef5 });
       const neonSecondaryMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
 
-      // Dancefloor Neon Frame
-      const dfFrame = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(15.2, 0.04, 9.6)),
-        new THREE.LineBasicMaterial({ color: 0xff2ef5 })
-      );
-      dfFrame.position.set(0, 0.03, 0.2);
-      scene.add(dfFrame);
+      // Concrete industrial floor (LED floor frame removed)
 
       // BOILER ROOM INTIMATE LOW-RISER STAGE (Crowd packed right up to the booth!)
       const stageBase = new THREE.Mesh(
@@ -1703,75 +2052,157 @@
         spotBeams.push({ pivot, coneMat, laserMat, idx, booth: pos.booth });
       });
 
-      // Pillars
-      const pillarMat = new THREE.MeshLambertMaterial({ map: loadEnvPSX('/textures/psx/brick.jpg', 1, 4), color: 0x9aa4b2 });
-      [[-9, -5], [9, -5], [-9, 5], [9, 5]].forEach(([px, pz]) => {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(1.4, ROOM.h, 1.4), pillarMat);
-        pil.position.set(px, ROOM.h / 2, pz);
-        scene.add(pil);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.14, 1.46), neonPrimaryMat);
-        strip.position.set(px, 2.4, pz);
-        scene.add(strip);
+      // Pillars removed for open underground Boiler Room sightlines
+
+      // Shared PSX Furniture Textures
+      const texMetal = loadEnvPSX('/textures/psx/metal.jpg', 2, 2);
+      const texLeather = loadEnvPSX('/textures/psx/leather.jpg', 2, 1);
+      const texFabric = loadEnvPSX('/textures/psx/fabric.jpg', 2, 2);
+      const texCrates = loadEnvPSX('/textures/psx/crates.jpg', 1, 1);
+      const texConcreteBar = loadEnvPSX('/textures/psx/concrete.jpg', 4, 1);
+
+      const darkMetalMat = new THREE.MeshPhongMaterial({ map: texMetal, color: 0x3b4252, flatShading: true, shininess: 22 });
+      const woodCrateMat = new THREE.MeshPhongMaterial({ map: texCrates, color: 0x8b7355, flatShading: true, shininess: 8 });
+      const leatherDarkMat = new THREE.MeshPhongMaterial({ map: texLeather, color: 0x2a2433, flatShading: true, shininess: 16 });
+
+      // Stage Back-Corner Equipment Crates (authentic Boiler Room warehouse prop)
+      [[-7.8, -11.9], [7.8, -11.9]].forEach(([cx, cz]) => {
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 1.15), woodCrateMat);
+        c1.position.set(cx, 0.48, cz);
+        scene.add(c1);
+        const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.85), woodCrateMat);
+        c2.position.set(cx + (cx < 0 ? 0.15 : -0.15), 1.32, cz);
+        c2.rotation.y = 0.25;
+        scene.add(c2);
       });
 
-      // Left Bar + Backlit Shelves + Stools
+      // Upgraded Left Bar (Concrete base, overhanging metal counter, 3 backlit shelves, POS terminal, 5 leather stools)
       const barBase = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 1.2, 11.4),
-        new THREE.MeshPhongMaterial({ color: 0x16122b, flatShading: true, shininess: 12 })
+        new THREE.BoxGeometry(2.4, 1.16, 11.4),
+        new THREE.MeshPhongMaterial({ map: texConcreteBar, color: 0x343b46, flatShading: true, shininess: 12 })
       );
-      barBase.position.set(-14.7, 0.6, -0.2);
+      barBase.position.set(-14.7, 0.58, -0.2);
       scene.add(barBase);
-      const barNeon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 11.5), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
-      barNeon.position.set(-13.38, 1.18, -0.2);
+
+      const barTop = new THREE.Mesh(
+        new THREE.BoxGeometry(2.85, 0.12, 11.7),
+        darkMetalMat
+      );
+      barTop.position.set(-14.55, 1.22, -0.2);
+      scene.add(barTop);
+
+      const barNeon = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 11.5), neonSecondaryMat);
+      barNeon.position.set(-13.35, 1.12, -0.2);
       scene.add(barNeon);
-      for (let b = 0; b < 8; b++) {
-        const bottle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.1, 0.42, 6),
-          new THREE.MeshBasicMaterial({ color: b % 2 === 0 ? 0x00f0ff : 0xff2ef5 })
+
+      // Backlit Liquor Shelves on Left Wall behind Bar
+      [1.7, 2.35, 3.0].forEach((sy, sIdx) => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 9.8), darkMetalMat);
+        shelf.position.set(-17.15, sy, -0.2);
+        scene.add(shelf);
+        const shelfLed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.05, 0.05, 9.6),
+          sIdx % 2 === 0 ? neonPrimaryMat : neonSecondaryMat
         );
-        bottle.position.set(-14.1, 1.41, -4.6 + b * 1.25);
-        scene.add(bottle);
-      }
-      // Bar stools
-      [-4.2, -1.8, 0.6, 3.0, 4.8].forEach((sz) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.72, 6), trussMat);
-        leg.position.set(-12.75, 0.36, sz);
-        scene.add(leg);
-        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 8), neonSecondaryMat);
-        seat.position.set(-12.75, 0.74, sz);
-        scene.add(seat);
+        shelfLed.position.set(-17.34, sy + 0.06, -0.2);
+        scene.add(shelfLed);
+        for (let b = 0; b < 9; b++) {
+          const bCol = (b + sIdx) % 3 === 0 ? 0x10ff6a : ((b + sIdx) % 3 === 1 ? 0x32d8ea : 0xf59e0b);
+          const bottle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.065, 0.085, 0.36 + (b % 2) * 0.08, 6),
+            new THREE.MeshPhongMaterial({ color: bCol, emissive: bCol, emissiveIntensity: 0.32, flatShading: true })
+          );
+          bottle.position.set(-17.12, sy + 0.24, -4.4 + b * 1.05);
+          scene.add(bottle);
+        }
       });
 
-      // 2 Cocktail Tables with glowing neon cups
-      [[-10.8, 8.0], [10.8, 8.0]].forEach(([tx, tz]) => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.1, 6), trussMat);
-        post.position.set(tx, 0.55, tz);
+      // D3KO QR / POS Terminal on Bar Counter
+      const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.55), darkMetalMat);
+      posStand.position.set(-14.1, 1.42, 0.4);
+      scene.add(posStand);
+      const posScr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), neonPrimaryMat);
+      posScr.rotation.y = Math.PI / 2;
+      posScr.rotation.z = -0.15;
+      posScr.position.set(-13.86, 1.48, 0.4);
+      scene.add(posScr);
+
+      // 5 Industrial Leather Bar Stools with Footrest Rings
+      [-4.2, -1.8, 0.6, 3.0, 4.8].forEach((sz) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.06, 8), darkMetalMat);
+        base.position.set(-12.65, 0.03, sz);
+        scene.add(base);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.74, 6), darkMetalMat);
+        leg.position.set(-12.65, 0.39, sz);
+        scene.add(leg);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.02, 5, 10), darkMetalMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(-12.65, 0.26, sz);
+        scene.add(ring);
+        const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.13, 10), leatherDarkMat);
+        cushion.position.set(-12.65, 0.78, sz);
+        scene.add(cushion);
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 5, 10), neonSecondaryMat);
+        trim.rotation.x = Math.PI / 2;
+        trim.position.set(-12.65, 0.74, sz);
+        scene.add(trim);
+      });
+
+      // 4 Industrial Metal Cocktail Tables with Neon Rim & Drinks
+      [[-10.8, 8.0], [10.8, 8.0], [-10.3, -5.5], [10.3, -5.5]].forEach(([tx, tz], tIdx) => {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.06, 8), darkMetalMat);
+        foot.position.set(tx, 0.03, tz);
+        scene.add(foot);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.08, 6), darkMetalMat);
+        post.position.set(tx, 0.56, tz);
         scene.add(post);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 8), trussMat);
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.62, 0.09, 10), darkMetalMat);
         top.position.set(tx, 1.12, tz);
         scene.add(top);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 5, 12), neonPrimaryMat);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.022, 5, 14), tIdx % 2 === 0 ? neonPrimaryMat : neonSecondaryMat);
         rim.rotation.x = Math.PI / 2;
         rim.position.set(tx, 1.15, tz);
         scene.add(rim);
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.18, 6), neonSecondaryMat);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.048, 0.18, 6), neonSecondaryMat);
         cup.position.set(tx + 0.2, 1.25, tz - 0.1);
         scene.add(cup);
       });
 
-      // Right Retro CRT TV Station
-      const tvPedestal = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 1.2, 3.6),
-        new THREE.MeshPhongMaterial({ color: 0x151424, flatShading: true, shininess: 10 })
-      );
-      tvPedestal.position.set(15.0, 0.6, -3.0);
-      scene.add(tvPedestal);
+      // Upgraded Right Retro CRT TV Station (Wooden Credenza + VCR + Knobs + Rabbit-Ear Antennas + Live Commercial)
+      const tvCabinet = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.15, 3.6), woodCrateMat);
+      tvCabinet.position.set(15.0, 0.58, -3.0);
+      scene.add(tvCabinet);
+      const tvCabTop = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.09, 3.75), darkMetalMat);
+      tvCabTop.position.set(15.0, 1.18, -3.0);
+      scene.add(tvCabTop);
+      // VHS / VCR Deck below TV
+      const vcrBox = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 1.6), darkMetalMat);
+      vcrBox.position.set(14.3, 1.33, -3.0);
+      scene.add(vcrBox);
+      const vcrRecLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: 0xff3131 }));
+      vcrRecLed.position.set(13.59, 1.34, -2.55);
+      scene.add(vcrRecLed);
+      // Thick Retro CRT TV Chassis
       const tvChassis = new THREE.Mesh(
-        new THREE.BoxGeometry(2.1, 2.1, 2.9),
-        new THREE.MeshPhongMaterial({ color: 0x202233, flatShading: true, shininess: 12 })
+        new THREE.BoxGeometry(2.15, 2.1, 3.05),
+        new THREE.MeshPhongMaterial({ map: texMetal, color: 0x222633, flatShading: true, shininess: 14 })
       );
-      tvChassis.position.set(15.0, 2.25, -3.0);
+      tvChassis.position.set(15.05, 2.48, -3.0);
       scene.add(tvChassis);
+      // Channel rotary knobs on right bezel
+      [-0.35, -0.65].forEach((ky) => {
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 8), darkMetalMat);
+        knob.rotation.z = Math.PI / 2;
+        knob.position.set(13.94, 2.5 + ky, -1.72);
+        scene.add(knob);
+      });
+      // Metallic Rabbit-Ear Antennas on top of CRT
+      [-0.45, 0.45].forEach((az, aIdx) => {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 1.25, 5), darkMetalMat);
+        ant.position.set(14.9, 4.02, -3.0 + az * 0.5);
+        ant.rotation.x = aIdx === 0 ? -0.42 : 0.42;
+        scene.add(ant);
+      });
       const tvVideoEl = document.getElementById('eko-tv-video');
       const tvVideoTex = new THREE.VideoTexture(tvVideoEl);
       tvVideoTex.minFilter = THREE.LinearFilter;
@@ -1781,22 +2212,59 @@
         tvScreenMat.map = tvVideoTex;
         tvScreenMat.needsUpdate = true;
       });
-      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.75), tvScreenMat);
+      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.72), tvScreenMat);
       tvScreen.rotation.y = -Math.PI / 2;
-      tvScreen.position.set(13.92, 2.25, -3.0);
+      tvScreen.position.set(13.95, 2.48, -3.12);
       scene.add(tvScreen);
 
-      // Right Lounge Sofa
-      const sofaMat = new THREE.MeshPhongMaterial({ map: loadEnvPSX('/textures/psx/leather.jpg', 2, 1), color: 0x6b4c8c, flatShading: true, shininess: 14 });
-      const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 4.4), sofaMat);
-      sofaSeat.position.set(15.2, 0.35, 4.0);
+      // Upgraded Right VIP Leather Lounge Sofa (Armrests, Pillows, & Industrial Coffee Table)
+      const sofaMat = new THREE.MeshPhongMaterial({ map: texLeather, color: 0x45355a, flatShading: true, shininess: 16 });
+      const pillowMat = new THREE.MeshPhongMaterial({ map: texFabric, color: 0x1e293b, flatShading: true, shininess: 6 });
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.38, 4.6), darkMetalMat);
+      sofaBase.position.set(15.2, 0.19, 4.0);
+      scene.add(sofaBase);
+      const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.36, 4.4), sofaMat);
+      sofaSeat.position.set(15.18, 0.56, 4.0);
       scene.add(sofaSeat);
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 4.4), sofaMat);
-      sofaBack.position.set(16.1, 1.05, 4.0);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.45, 4.6), sofaMat);
+      sofaBack.position.set(16.12, 1.12, 4.0);
       scene.add(sofaBack);
-      const sofaTrim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 4.45), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
-      sofaTrim.position.set(14.0, 0.72, 4.0);
+      // Armrests
+      [1.82, 6.18].forEach((az) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.92, 0.34), sofaMat);
+        arm.position.set(15.18, 0.72, az);
+        scene.add(arm);
+      });
+      // 3 Fabric Throw Pillows
+      [2.65, 4.0, 5.35].forEach((pz, pIdx) => {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.62), pillowMat);
+        pil.position.set(15.55, 0.98, pz);
+        pil.rotation.z = 0.22;
+        pil.rotation.y = (pIdx - 1) * 0.12;
+        scene.add(pil);
+      });
+      const sofaTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 4.55), neonPrimaryMat);
+      sofaTrim.position.set(13.98, 0.38, 4.0);
       scene.add(sofaTrim);
+
+      // VIP Coffee Table in front of Sofa
+      const vipTableTop = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.08, 2.1),
+        new THREE.MeshPhongMaterial({ color: 0x16242a, transparent: true, opacity: 0.72, shininess: 40 })
+      );
+      vipTableTop.position.set(12.8, 0.56, 4.0);
+      scene.add(vipTableTop);
+      const vipTableFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 2.14), darkMetalMat);
+      vipTableFrame.position.set(12.8, 0.51, 4.0);
+      scene.add(vipTableFrame);
+      [[-0.48, -0.92], [0.48, -0.92], [-0.48, 0.92], [0.48, 0.92]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.08), darkMetalMat);
+        leg.position.set(12.8 + lx, 0.26, 4.0 + lz);
+        scene.add(leg);
+      });
+      const vipBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.34, 6), neonPrimaryMat);
+      vipBottle.position.set(12.8, 0.77, 3.85);
+      scene.add(vipBottle);
 
       // 5 Floating Interactive Station Beacons on the Floor
       const stationBeacons = [];
@@ -2248,22 +2716,17 @@
       hudCrowd.textContent = String(npcs.length + 3);
 
       // ==========================================
-      // REAL PSX .GLB PACK LOADER + RUNTIME 11-BONE AUTO-RIGGER
-      // Auto-skins static A-pose GLB meshes from /models/*.glb into animated SkinnedMeshes
+      // REAL PSX .GLB PACK LOADER + RUNTIME 15-BONE AUTO-RIGGER + LAPLACIAN WEIGHT SMOOTHING
+      // Strictly the 7 audited zero-stretch GLB models (9 broken skirt/arm-fused models deleted)
       // ==========================================
       const PSX_MODEL_URLS = [
         '/models/40_teen_in_hoodie_vest.glb',
-        '/models/15_man_in_blue_tee.glb',
-        '/models/30_man_in_red_jacket.glb',
-        '/models/18_man_in_teal_jacket.glb',
-        '/models/36_man_in_cargo_shorts.glb',
+        '/models/09_man_in_parka.glb',
         '/models/50_man_in_denim_vest.glb',
-        '/models/08_man_in_flannel_shirt.glb',
-        '/models/45_girl_in_moon_jacket.glb',
         '/models/47_girl_in_mint_jacket.glb',
-        '/models/26_woman_in_running_gear.glb',
-        '/models/37_woman_with_braid.glb',
-        '/models/48_girl_in_red_skirt.glb'
+        '/models/19_woman_in_waistcoat.glb',
+        '/models/51_man_in_pocket_shirt.glb',
+        '/models/01_man_in_peacoat.glb'
       ];
 
       function buildAutoRiggedTemplate(srcMesh) {
@@ -2280,59 +2743,151 @@
 
         const pos = rawGeo.attributes.position;
         const count = pos.count;
-        const skinIndices = new Uint16Array(count * 4);
-        const skinWeights = new Float32Array(count * 4);
+        const BONE_COUNT = 15;
+        // 0:root, 1:waist, 2:chest, 3:neck, 4:head,
+        // 5:clavL, 6:armL, 7:foreL, 8:clavR, 9:armR, 10:foreR,
+        // 11:thighL, 12:shinL, 13:thighR, 14:shinR
+        let weights = new Float32Array(count * BONE_COUNT);
         const TH = 1.82;
+
+        function setW(i, b0, w0, b1, w1) {
+          weights[i * BONE_COUNT + b0] += w0;
+          if (w1 > 0) weights[i * BONE_COUNT + b1] += w1;
+        }
 
         for (let i = 0; i < count; i++) {
           const x = pos.getX(i);
           const y = pos.getY(i);
           const ny = y / TH;
           const ax = Math.abs(x) / TH;
-          let b0 = 0, w0 = 1, b1 = 0, w1 = 0;
+          const isLeft = x >= 0;
 
-          const armThresh = 0.112 + Math.max(0, 0.78 - ny) * 0.10;
-          if (ny >= 0.83) {
-            const t = Math.min(1, Math.max(0, (ny - 0.83) / 0.04));
-            b0 = 2; w0 = t; b1 = 1; w1 = 1 - t;
-          } else if (ny >= 0.36 && ny <= 0.83 && ax > armThresh) {
-            const isLeft = x >= 0;
-            const upperB = isLeft ? 3 : 5;
-            const foreB = isLeft ? 4 : 6;
-            const distSh = Math.hypot((ax - 0.115), (ny - 0.79));
-            if (distSh < 0.05) {
-              const t = Math.min(1, distSh / 0.05);
-              b0 = upperB; w0 = t; b1 = 1; w1 = 1 - t;
-            } else if (distSh < 0.16) {
-              b0 = upperB; w0 = 1;
+          const armThresh = 0.105 + Math.max(0, 0.79 - ny) * 0.11;
+          if (ny >= 0.855) {
+            const t = Math.min(1, Math.max(0, (ny - 0.855) / 0.035));
+            setW(i, 4, t, 3, 1 - t); // head -> neck
+          } else if (ny >= 0.815 && ax < 0.085) {
+            const t = Math.min(1, Math.max(0, (ny - 0.815) / 0.04));
+            setW(i, 3, t, 2, 1 - t); // neck -> chest
+          } else if (ny >= 0.36 && ny <= 0.84 && ax > armThresh) {
+            const clavB = isLeft ? 5 : 8;
+            const upperB = isLeft ? 6 : 9;
+            const foreB = isLeft ? 7 : 10;
+            const distSh = Math.hypot((ax - 0.11), (ny - 0.79));
+            if (distSh < 0.045) {
+              const t = Math.min(1, distSh / 0.045);
+              setW(i, clavB, t, 2, 1 - t);
+            } else if (distSh < 0.085) {
+              const t = Math.min(1, (distSh - 0.045) / 0.04);
+              setW(i, upperB, t, clavB, 1 - t);
+            } else if (distSh < 0.175) {
+              setW(i, upperB, 1, 0, 0);
             } else {
-              const t = Math.min(1, (distSh - 0.16) / 0.05);
-              b0 = foreB; w0 = t; b1 = upperB; w1 = 1 - t;
+              const t = Math.min(1, (distSh - 0.175) / 0.05);
+              setW(i, foreB, t, upperB, 1 - t);
             }
+          } else if (ny >= 0.74 && ny <= 0.84 && ax >= 0.075 && ax <= armThresh) {
+            const clavB = isLeft ? 5 : 8;
+            const t = Math.min(1, Math.max(0, (ax - 0.075) / Math.max(0.02, armThresh - 0.075)));
+            setW(i, clavB, t * 0.8, 2, 1 - t * 0.8);
           } else if (ny < 0.49) {
-            const isLeft = x >= 0;
-            const thB = isLeft ? 7 : 9;
-            const shB = isLeft ? 8 : 10;
-            if (ny > 0.45) {
-              const t = (0.49 - ny) / 0.04;
-              b0 = thB; w0 = t; b1 = 0; w1 = 1 - t;
-            } else if (ny > 0.27) {
-              b0 = thB; w0 = 1;
-            } else if (ny > 0.22) {
-              const t = (0.27 - ny) / 0.05;
-              b0 = shB; w0 = t; b1 = thB; w1 = 1 - t;
+            const thB = isLeft ? 11 : 13;
+            const shB = isLeft ? 12 : 14;
+            if (ny > 0.445) {
+              const t = (0.49 - ny) / 0.045;
+              setW(i, thB, t, 0, 1 - t);
+            } else if (ny > 0.275) {
+              setW(i, thB, 1, 0, 0);
+            } else if (ny > 0.225) {
+              const t = (0.275 - ny) / 0.05;
+              setW(i, shB, t, thB, 1 - t);
             } else {
-              b0 = shB; w0 = 1;
+              setW(i, shB, 1, 0, 0);
             }
+          } else if (ny < 0.64) {
+            const t = Math.min(1, Math.max(0, (ny - 0.49) / 0.15));
+            setW(i, 1, t, 0, 1 - t); // waist -> root
           } else {
-            const t = Math.min(1, Math.max(0, (ny - 0.49) / 0.14));
-            b0 = 1; w0 = t; b1 = 0; w1 = 1 - t;
+            const t = Math.min(1, Math.max(0, (ny - 0.64) / 0.12));
+            setW(i, 2, t, 1, 1 - t); // chest -> waist
           }
+        }
 
-          skinIndices[i * 4] = b0;
-          skinIndices[i * 4 + 1] = b1;
-          skinWeights[i * 4] = w0;
-          skinWeights[i * 4 + 1] = w1;
+        // Build spatial vertex adjacency (welds coincident vertices on non-indexed PSX meshes)
+        const keyMap = new Map();
+        const vertToGroup = new Int32Array(count);
+        let groupCount = 0;
+        for (let i = 0; i < count; i++) {
+          const k = Math.round(pos.getX(i) * 400) + ',' + Math.round(pos.getY(i) * 400) + ',' + Math.round(pos.getZ(i) * 400);
+          let g = keyMap.get(k);
+          if (g === undefined) { g = groupCount++; keyMap.set(k, g); }
+          vertToGroup[i] = g;
+        }
+        const adj = Array.from({ length: groupCount }, () => new Set());
+        const idxAttr = rawGeo.index;
+        const triCount = idxAttr ? Math.floor(idxAttr.count / 3) : Math.floor(count / 3);
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
+          const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+          const g0 = vertToGroup[i0], g1 = vertToGroup[i1], g2 = vertToGroup[i2];
+          if (g0 !== g1) { adj[g0].add(g1); adj[g1].add(g0); }
+          if (g1 !== g2) { adj[g1].add(g2); adj[g2].add(g1); }
+          if (g2 !== g0) { adj[g2].add(g0); adj[g0].add(g2); }
+        }
+
+        // Average initial weights per welded vertex group, then run 2-pass Laplacian smoothing
+        let gW = new Float32Array(groupCount * BONE_COUNT);
+        const gCnt = new Uint16Array(groupCount);
+        for (let i = 0; i < count; i++) {
+          const g = vertToGroup[i];
+          gCnt[g]++;
+          for (let b = 0; b < BONE_COUNT; b++) gW[g * BONE_COUNT + b] += weights[i * BONE_COUNT + b];
+        }
+        for (let g = 0; g < groupCount; g++) {
+          const c = Math.max(1, gCnt[g]);
+          for (let b = 0; b < BONE_COUNT; b++) gW[g * BONE_COUNT + b] /= c;
+        }
+        for (let pass = 0; pass < 2; pass++) {
+          const nextW = new Float32Array(groupCount * BONE_COUNT);
+          for (let g = 0; g < groupCount; g++) {
+            const nbrs = adj[g];
+            const nLen = nbrs.size;
+            if (nLen === 0) {
+              for (let b = 0; b < BONE_COUNT; b++) nextW[g * BONE_COUNT + b] = gW[g * BONE_COUNT + b];
+              continue;
+            }
+            for (let b = 0; b < BONE_COUNT; b++) {
+              let sumN = 0;
+              nbrs.forEach((ng) => { sumN += gW[ng * BONE_COUNT + b]; });
+              nextW[g * BONE_COUNT + b] = gW[g * BONE_COUNT + b] * 0.62 + (sumN / nLen) * 0.38;
+            }
+          }
+          gW = nextW;
+        }
+
+        // Extract top 4 bone weights per vertex and normalize
+        const skinIndices = new Uint16Array(count * 4);
+        const skinWeights = new Float32Array(count * 4);
+        for (let i = 0; i < count; i++) {
+          const g = vertToGroup[i];
+          const pairs = [];
+          for (let b = 0; b < BONE_COUNT; b++) {
+            const w = gW[g * BONE_COUNT + b];
+            if (w > 0.002) pairs.push([b, w]);
+          }
+          pairs.sort((a, b) => b[1] - a[1]);
+          const top = pairs.slice(0, 4);
+          let sum = 0;
+          for (let k = 0; k < top.length; k++) sum += top[k][1];
+          if (sum <= 0) {
+            skinIndices[i * 4] = 0; skinWeights[i * 4] = 1;
+          } else {
+            for (let k = 0; k < top.length; k++) {
+              skinIndices[i * 4 + k] = top[k][0];
+              skinWeights[i * 4 + k] = top[k][1] / sum;
+            }
+          }
         }
 
         rawGeo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
@@ -2358,20 +2913,29 @@
       function swapRigToGLB(targetRig, template, opts) {
         const TH = 1.82;
         const bRoot = new THREE.Bone(); bRoot.position.set(0, 0.50 * TH, 0);
-        const bSpine = new THREE.Bone(); bSpine.position.set(0, 0.14 * TH, 0); bRoot.add(bSpine);
-        const bHead = new THREE.Bone(); bHead.position.set(0, 0.21 * TH, 0); bSpine.add(bHead);
+        const bWaist = new THREE.Bone(); bWaist.position.set(0, 0.10 * TH, 0); bRoot.add(bWaist);
+        const bChest = new THREE.Bone(); bChest.position.set(0, 0.13 * TH, 0); bWaist.add(bChest);
+        const bNeck = new THREE.Bone(); bNeck.position.set(0, 0.095 * TH, 0); bChest.add(bNeck);
+        const bHead = new THREE.Bone(); bHead.position.set(0, 0.045 * TH, 0); bNeck.add(bHead);
 
-        const bArmL = new THREE.Bone(); bArmL.position.set(0.115 * TH, 0.15 * TH, 0); bSpine.add(bArmL);
-        const bForeL = new THREE.Bone(); bForeL.position.set(0.11 * TH, -0.12 * TH, 0); bArmL.add(bForeL);
-        const bArmR = new THREE.Bone(); bArmR.position.set(-0.115 * TH, 0.15 * TH, 0); bSpine.add(bArmR);
-        const bForeR = new THREE.Bone(); bForeR.position.set(-0.11 * TH, -0.12 * TH, 0); bArmR.add(bForeR);
+        const bClavL = new THREE.Bone(); bClavL.position.set(0.055 * TH, 0.075 * TH, 0); bChest.add(bClavL);
+        const bArmL = new THREE.Bone(); bArmL.position.set(0.065 * TH, -0.015 * TH, 0); bClavL.add(bArmL);
+        const bForeL = new THREE.Bone(); bForeL.position.set(0.105 * TH, -0.115 * TH, 0); bArmL.add(bForeL);
+
+        const bClavR = new THREE.Bone(); bClavR.position.set(-0.055 * TH, 0.075 * TH, 0); bChest.add(bClavR);
+        const bArmR = new THREE.Bone(); bArmR.position.set(-0.065 * TH, -0.015 * TH, 0); bClavR.add(bArmR);
+        const bForeR = new THREE.Bone(); bForeR.position.set(-0.105 * TH, -0.115 * TH, 0); bArmR.add(bForeR);
 
         const bThighL = new THREE.Bone(); bThighL.position.set(0.065 * TH, 0, 0); bRoot.add(bThighL);
         const bShinL = new THREE.Bone(); bShinL.position.set(0, -0.24 * TH, 0); bThighL.add(bShinL);
         const bThighR = new THREE.Bone(); bThighR.position.set(-0.065 * TH, 0, 0); bRoot.add(bThighR);
         const bShinR = new THREE.Bone(); bShinR.position.set(0, -0.24 * TH, 0); bThighR.add(bShinR);
 
-        const bones = [bRoot, bSpine, bHead, bArmL, bForeL, bArmR, bForeR, bThighL, bShinL, bThighR, bShinR];
+        const bones = [
+          bRoot, bWaist, bChest, bNeck, bHead,
+          bClavL, bArmL, bForeL, bClavR, bArmR, bForeR,
+          bThighL, bShinL, bThighR, bShinR
+        ];
         const skeleton = new THREE.Skeleton(bones);
 
         const skinned = new THREE.SkinnedMesh(template.geo, template.mat);
@@ -2403,15 +2967,15 @@
         function applyHpMode(onHead) {
           if (hpGroup.parent) hpGroup.parent.remove(hpGroup);
           if (onHead) {
-            hpGroup.position.set(0, 0.11, 0.01);
+            hpGroup.position.set(0, 0.09, 0.01);
             hpGroup.rotation.set(0, 0, 0);
             hpGroup.scale.set(1.05, 1.05, 1.05);
             bHead.add(hpGroup);
           } else {
-            hpGroup.position.set(0, 0.19, 0.06);
+            hpGroup.position.set(0, 0.08, 0.06);
             hpGroup.rotation.set(Math.PI / 2.2, 0, 0);
             hpGroup.scale.set(0.95, 0.95, 0.95);
-            bSpine.add(hpGroup);
+            bChest.add(hpGroup);
           }
         }
         applyHpMode(opts.hpOnHead !== false);
@@ -2433,8 +2997,9 @@
         }
 
         targetRig.bones = {
-          root: bRoot, spine: bSpine, head: bHead,
-          armL: bArmL, foreL: bForeL, armR: bArmR, foreR: bForeR,
+          root: bRoot, spine: bWaist, waist: bWaist, chest: bChest, neck: bNeck, head: bHead,
+          clavL: bClavL, armL: bArmL, foreL: bForeL,
+          clavR: bClavR, armR: bArmR, foreR: bForeR,
           thighL: bThighL, shinL: bShinL, thighR: bThighR, shinR: bShinR
         };
         targetRig.setHeadphonesMode = applyHpMode;
@@ -2454,8 +3019,8 @@
             const tpl = buildAutoRiggedTemplate(foundMesh);
 
             if (mIdx === 0) swapRigToGLB(playerRig, tpl, { hpOnHead: state.headphonesOn });
-            if (mIdx === 2) swapRigToGLB(djRig, tpl, { hpOnHead: true });
-            if (mIdx === 3) swapRigToGLB(mcRig, tpl, { hpOnHead: false, hasMic: true });
+            if (mIdx === 1) swapRigToGLB(djRig, tpl, { hpOnHead: true });
+            if (mIdx === 2) swapRigToGLB(mcRig, tpl, { hpOnHead: false, hasMic: true });
             if (mIdx === 5) swapRigToGLB(bartenderRig, tpl, { hpOnHead: false });
 
             for (let i = 0; i < npcs.length; i++) {
@@ -2784,15 +3349,62 @@
         }
       }
 
+      const termPipsEl = document.getElementById('term-pips');
+      const termBootLine = document.getElementById('term-boot-line');
+      const termScrollEl = document.getElementById('term-scroll');
+      const termModalCard = document.getElementById('term-modal-card');
+      const btnPrevStation = document.getElementById('btn-prev-station');
+      const btnNextStation = document.getElementById('btn-next-station');
+      let currentStationIdx = 0;
+
+      function renderTermPips(activeIdx) {
+        if (!termPipsEl) return;
+        termPipsEl.innerHTML = '';
+        STATIONS.forEach((s, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'term-pip' + (state.visitedStations[s.id] ? ' visited' : '') + (i === activeIdx ? ' current' : '');
+          b.textContent = '0' + s.num;
+          b.title = s.short;
+          b.addEventListener('click', () => openStation(s.id));
+          termPipsEl.appendChild(b);
+        });
+      }
+
       function openStation(id) {
-        const st = STATIONS.find((s) => s.id === id);
-        if (!st) return;
+        const idx = STATIONS.findIndex((s) => s.id === id);
+        if (idx === -1) return;
+        const st = STATIONS[idx];
+        currentStationIdx = idx;
         state.visitedStations[id] = true;
         updateGuideCounter();
         renderStationContent(id);
+        renderTermPips(idx);
+        if (termBootLine) {
+          termBootLine.innerHTML = '&gt; EXEC /d3ko/modulo_0' + st.num + '_' + st.id + '.sh --fullscreen --sync=OK<span class="term-cursor"></span>';
+        }
+        if (termScrollEl) termScrollEl.scrollTop = 0;
+        if (termModalCard) {
+          termModalCard.style.animation = 'none';
+          void termModalCard.offsetWidth;
+          termModalCard.style.animation = '';
+        }
         state.modalOpen = true;
         stationOverlay.classList.remove('hidden');
         guideOverlay.classList.add('hidden');
+      }
+
+      if (btnPrevStation) {
+        btnPrevStation.addEventListener('click', function () {
+          const nextIdx = (currentStationIdx - 1 + STATIONS.length) % STATIONS.length;
+          openStation(STATIONS[nextIdx].id);
+        });
+      }
+      if (btnNextStation) {
+        btnNextStation.addEventListener('click', function () {
+          const nextIdx = (currentStationIdx + 1) % STATIONS.length;
+          openStation(STATIONS[nextIdx].id);
+        });
       }
 
       function closeModals() {
@@ -2859,7 +3471,6 @@
 
         neonPrimaryMat.color.setHex(ch.primaryHex);
         neonSecondaryMat.color.setHex(ch.secondaryHex);
-        dfFrame.material.color.setHex(ch.primaryHex);
         stageLight.color.setHex(ch.primaryHex);
         canopyLight.color.setHex(ch.primaryHex);
         floorLight.color.setHex(ch.secondaryHex);
@@ -2974,7 +3585,18 @@
       let isDragging = false, lastPointerX = 0, lastPointerY = 0;
       canvas.addEventListener('pointerdown', function (e) {
         if (!state.started) enterClub();
-        if (state.modalOpen) return;
+        if (state.modalOpen) {
+          if (!stationOverlay.classList.contains('hidden')) {
+            if (e.code === 'ArrowRight') {
+              e.preventDefault();
+              openStation(STATIONS[(currentStationIdx + 1) % STATIONS.length].id);
+            } else if (e.code === 'ArrowLeft') {
+              e.preventDefault();
+              openStation(STATIONS[(currentStationIdx - 1 + STATIONS.length) % STATIONS.length].id);
+            }
+          }
+          return;
+        }
         isDragging = true; lastPointerX = e.clientX; lastPointerY = e.clientY;
       });
       window.addEventListener('pointermove', function (e) {
@@ -3164,6 +3786,16 @@
         pb.foreL.rotation.x = -0.18 - (moving ? Math.max(0, stride) * 0.22 : 0);
         pb.foreR.rotation.x = -0.18 - (moving ? Math.max(0, -stride) * 0.22 : 0);
         pb.spine.rotation.y = moving ? Math.sin(player.walkCycle) * 0.08 : 0;
+        if (pb.chest) {
+          pb.chest.rotation.y = moving ? -Math.sin(player.walkCycle) * 0.06 : Math.sin(state.time * 2.2) * 0.03;
+          pb.chest.rotation.x = moving ? 0.05 : 0;
+        }
+        if (pb.clavL && pb.clavR) {
+          const shBounce = moving ? Math.sin(player.walkCycle) * 0.08 : Math.sin(state.time * (ch.bpm / 30)) * 0.05;
+          pb.clavL.rotation.z = shBounce;
+          pb.clavR.rotation.z = -shBounce;
+        }
+        if (pb.neck) pb.neck.rotation.x = Math.sin(state.time * (ch.bpm / 15)) * 0.05;
         pb.root.position.y = (playerRig.restRootY || 0.90) + (moving ? Math.abs(Math.sin(player.walkCycle)) * 0.045 : Math.sin(state.time * 3.5) * 0.012);
         pb.head.rotation.x = Math.sin(state.time * (ch.bpm / 15)) * (state.headphonesOn ? 0.08 : 0.02);
 
@@ -3175,7 +3807,13 @@
         db.armL.rotation.x = -0.68 + Math.sin(state.time * 7.5) * 0.22;
         db.armR.rotation.x = -0.82 + Math.cos(state.time * 7.5) * 0.28;
         db.foreL.rotation.x = -0.55; db.foreR.rotation.x = -0.55;
-        db.head.rotation.x = Math.sin(state.time * (ch.bpm / 15)) * 0.16;
+        if (db.chest) { db.chest.rotation.z = Math.sin(state.time * 4.5) * 0.07; db.chest.rotation.y = Math.cos(state.time * 3.2) * 0.10; }
+        if (db.clavL && db.clavR) {
+          db.clavL.rotation.z = 0.06 + Math.sin(state.time * 7.5) * 0.12;
+          db.clavR.rotation.z = -0.06 - Math.cos(state.time * 7.5) * 0.12;
+        }
+        if (db.neck) db.neck.rotation.x = Math.sin(state.time * (ch.bpm / 15)) * 0.09;
+        db.head.rotation.x = Math.sin(state.time * (ch.bpm / 15)) * 0.14;
 
         const mb = mcRig.bones;
         mb.root.position.y = (mcRig.restRootY || 0.90) + state.beatPulse * 0.06 * intensity;
@@ -3203,21 +3841,47 @@
           nb.root.position.y = (n.rig.restRootY || 0.90) + bounceY;
 
           if (n.role === 'dancer') {
-            nb.spine.rotation.z = Math.sin(tBeat) * 0.08;
-            nb.spine.rotation.y = Math.cos(tBeat) * 0.13;
-            nb.armL.rotation.x = -0.82 + Math.sin(tBeat * 2) * 0.34;
-            nb.armR.rotation.x = -0.82 + Math.cos(tBeat * 2) * 0.34;
-            nb.armL.rotation.z = n.rig.isGlb ? (-0.18 + Math.sin(tBeat) * 0.18) : 0;
-            nb.armR.rotation.z = n.rig.isGlb ? (0.18 - Math.sin(tBeat) * 0.18) : 0;
-            nb.foreL.rotation.x = -0.52; nb.foreR.rotation.x = -0.52;
-            nb.thighL.rotation.x = Math.sin(tBeat * 2) * 0.12;
-            nb.thighR.rotation.x = -Math.sin(tBeat * 2) * 0.12;
-            nb.head.rotation.x = Math.sin(tBeat * 2) * 0.14;
+            nb.spine.rotation.z = Math.sin(tBeat) * 0.06;
+            nb.spine.rotation.y = Math.cos(tBeat) * 0.10;
+            if (nb.chest) {
+              nb.chest.rotation.z = -Math.sin(tBeat) * 0.07;
+              nb.chest.rotation.y = Math.sin(tBeat * 0.5) * 0.12;
+              nb.chest.rotation.x = Math.max(0, Math.sin(tBeat * 2)) * 0.08;
+            }
+            if (nb.clavL && nb.clavR) {
+              nb.clavL.rotation.z = 0.08 + Math.sin(tBeat * 2) * 0.14;
+              nb.clavR.rotation.z = -0.08 + Math.sin(tBeat * 2) * 0.14;
+              nb.clavL.rotation.y = Math.cos(tBeat) * 0.08;
+              nb.clavR.rotation.y = -Math.cos(tBeat) * 0.08;
+            }
+            if (nb.neck) {
+              nb.neck.rotation.x = Math.sin(tBeat * 2) * 0.08;
+              nb.neck.rotation.z = Math.cos(tBeat) * 0.06;
+            }
+            nb.armL.rotation.x = -0.58 + Math.sin(tBeat * 2) * 0.28;
+            nb.armR.rotation.x = -0.58 + Math.cos(tBeat * 2) * 0.28;
+            nb.armL.rotation.z = n.rig.isGlb ? (-0.22 + Math.sin(tBeat) * 0.14) : 0;
+            nb.armR.rotation.z = n.rig.isGlb ? (0.22 - Math.sin(tBeat) * 0.14) : 0;
+            nb.foreL.rotation.x = -0.45 + Math.cos(tBeat * 2) * 0.18;
+            nb.foreR.rotation.x = -0.45 + Math.sin(tBeat * 2) * 0.18;
+            nb.thighL.rotation.x = Math.sin(tBeat * 2) * 0.10;
+            nb.thighR.rotation.x = -Math.sin(tBeat * 2) * 0.10;
+            if (nb.shinL && nb.shinR) {
+              nb.shinL.rotation.x = Math.max(0, -Math.sin(tBeat * 2)) * 0.14;
+              nb.shinR.rotation.x = Math.max(0, Math.sin(tBeat * 2)) * 0.14;
+            }
+            nb.head.rotation.x = Math.sin(tBeat * 2) * 0.12;
           } else {
+            if (nb.chest) nb.chest.rotation.y = Math.sin(tBeat * 0.5) * 0.06;
+            if (nb.clavL && nb.clavR) {
+              nb.clavL.rotation.z = Math.sin(tBeat) * 0.05;
+              nb.clavR.rotation.z = -Math.sin(tBeat) * 0.05;
+            }
+            if (nb.neck) nb.neck.rotation.y = Math.sin(tBeat * 0.6) * 0.10;
             nb.armL.rotation.z = n.rig.isGlb ? -0.34 : 0;
             nb.armR.rotation.z = n.rig.isGlb ? 0.34 : 0;
             nb.foreL.rotation.x = -0.25; nb.foreR.rotation.x = -0.25;
-            nb.head.rotation.y = Math.sin(tBeat * 0.6) * 0.18;
+            nb.head.rotation.y = Math.sin(tBeat * 0.6) * 0.14;
           }
 
           const dx = player.x - n.x, dz = player.z - n.z;
@@ -3279,7 +3943,6 @@
           if (r.life <= 0) { scene.remove(r.sprite); r.mat.dispose(); reactions.splice(i, 1); }
         }
 
-        updateFloorVisuals(state.time, state.beatPulse, ch, intensity, blackoutLevel);
         updateEqTexture(state.time, state.beatPulse, ch, intensity, blackoutLevel);
         updateCanopyTexture(state.time, state.beatPulse, ch, intensity, blackoutLevel);
         updateTvTexture(state.time, ch);
@@ -3357,7 +4020,6 @@
         resize();
         setChannel(2);
         updateGuideCounter();
-        updateFloorVisuals(0, 0.6, CHANNELS[0], 1, 0);
         updateEqTexture(0, 0.5, CHANNELS[2], 1, 0);
         updateCanopyTexture(0, 0.5, CHANNELS[2], 1, 0);
         updateTvTexture(0, CHANNELS[0]);
