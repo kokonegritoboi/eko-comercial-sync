@@ -1056,6 +1056,157 @@
       0% { top: 0%; opacity: 0.95; }
       100% { top: 100%; opacity: 0; }
     }
+
+    /* === FULL-WIDTH ULTRA-LEGIBLE FULLSCREEN MODULES === */
+    #station-overlay {
+      padding: 0 !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+    }
+    .modal-card.term-fullscreen {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+    }
+    .term-topbar {
+      padding: 16px clamp(24px, 4vw, 60px) !important;
+    }
+    .term-sys {
+      font-size: 14px !important;
+    }
+    .term-pip {
+      padding: 6px 14px !important;
+      font-size: 13px !important;
+    }
+    .term-topbar .close-x {
+      font-size: 13px !important;
+      padding: 8px 16px !important;
+    }
+    .term-scroll {
+      padding: clamp(24px, 3vw, 44px) clamp(28px, 4.5vw, 72px) 48px !important;
+    }
+    .term-inner {
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+    }
+    .term-boot-line {
+      font-size: 14px !important;
+      margin-bottom: 10px !important;
+    }
+    .term-inner #st-title {
+      font-size: clamp(32px, 4vw, 56px) !important;
+      line-height: 1.08 !important;
+      margin: 10px 0 24px !important;
+      padding-bottom: 16px !important;
+    }
+    .term-inner #st-body {
+      width: 100% !important;
+    }
+    .term-inner p {
+      font-size: clamp(18px, 1.35vw, 22px) !important;
+      line-height: 1.65 !important;
+      color: #eef7f0 !important;
+      margin: 0 0 20px !important;
+      max-width: none !important;
+    }
+    .term-inner li {
+      font-size: clamp(17px, 1.25vw, 20px) !important;
+      line-height: 1.6 !important;
+      color: #e4f2e8 !important;
+      margin-bottom: 8px !important;
+    }
+    .term-inner .demo-box {
+      width: 100% !important;
+      padding: clamp(22px, 2.4vw, 34px) clamp(24px, 2.8vw, 40px) !important;
+      margin: 22px 0 !important;
+      font-size: clamp(16px, 1.2vw, 19px) !important;
+    }
+    .term-inner .demo-box > div[style*="font-size:11px"],
+    .term-inner .demo-box > div[style*="font-size: 11px"],
+    .term-inner .demo-box > div[style*="font-size:12px"],
+    .term-inner .demo-box > div[style*="font-size: 12px"] {
+      font-size: clamp(15px, 1.15vw, 18px) !important;
+      margin-bottom: 14px !important;
+      letter-spacing: 0.06em !important;
+    }
+    .term-inner #modal-eko-video {
+      max-height: 52vh !important;
+      width: 100% !important;
+      object-fit: contain !important;
+    }
+    .term-inner .stat-row {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+      gap: 20px !important;
+      margin: 24px 0 !important;
+      width: 100% !important;
+    }
+    .term-inner .stat-box {
+      padding: 24px 22px !important;
+    }
+    .term-inner .stat-num {
+      font-size: clamp(40px, 3.6vw, 58px) !important;
+      line-height: 1.05 !important;
+    }
+    .term-inner .stat-lbl {
+      font-size: clamp(15px, 1.15vw, 19px) !important;
+      line-height: 1.48 !important;
+      color: #d6ecdd !important;
+      margin-top: 8px !important;
+    }
+    .term-inner .demo-actions {
+      gap: 12px !important;
+      margin-top: 14px !important;
+      flex-wrap: wrap !important;
+    }
+    .term-inner .btn,
+    .term-inner button {
+      font-size: clamp(14px, 1.05vw, 17px) !important;
+      padding: 12px 22px !important;
+    }
+    .term-inner .badge-pill {
+      font-size: 14px !important;
+      padding: 6px 14px !important;
+    }
+    .term-inner table {
+      width: 100% !important;
+      font-size: clamp(15px, 1.15vw, 19px) !important;
+    }
+    .term-inner th,
+    .term-inner td {
+      padding: 14px 18px !important;
+      font-size: clamp(15px, 1.15vw, 18px) !important;
+      line-height: 1.5 !important;
+    }
+    .term-inner .pkg-grid,
+    .term-inner [style*="grid-template-columns"] {
+      gap: 20px !important;
+    }
+    .term-inner .pkg-card {
+      padding: 24px 26px !important;
+      font-size: clamp(16px, 1.15vw, 18px) !important;
+    }
+    .term-inner [style*="font-size:11px"],
+    .term-inner [style*="font-size: 11px"],
+    .term-inner [style*="font-size:11.5px"],
+    .term-inner [style*="font-size:12px"],
+    .term-inner [style*="font-size: 12px"],
+    .term-inner [style*="font-size:13px"] {
+      font-size: clamp(15px, 1.12vw, 18px) !important;
+      line-height: 1.55 !important;
+    }
+    .term-footer {
+      padding: 16px clamp(24px, 4vw, 60px) !important;
+    }
+    .term-nav-btn {
+      font-size: 14px !important;
+      padding: 11px 22px !important;
+    }
+    .term-status-hint {
+      font-size: 13px !important;
+    }
   </style>
 </head>
 <body>
@@ -2025,26 +2176,8 @@
       laptopScr.rotation.x = -0.18;
       scene.add(laptopScr);
 
-      // Glowing Mixer Faders & Knobs Center
-      for (let k = -2; k <= 2; k++) {
-        const knob = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.28), k % 2 === 0 ? neonPrimaryMat : neonSecondaryMat);
-        knob.position.set(k * 0.15, 1.44, -9.45);
-        scene.add(knob);
-      }
-
+      // Procedural mixer & vinyls removed — replaced directly by user's real DJ5000 FBX turntable
       const vinyls = [];
-      [-1.05, 1.05].forEach((vx) => {
-        const platter = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.38, 0.40, 0.08, 10),
-          new THREE.MeshPhongMaterial({ color: 0x1c212b, flatShading: true, shininess: 15 })
-        );
-        platter.position.set(vx, 1.44, -9.45);
-        scene.add(platter);
-        const label = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8), neonPrimaryMat);
-        label.position.set(vx, 1.445, -9.45);
-        scene.add(label);
-        vinyls.push(platter);
-      });
 
       // Compact Stage Monitors / Subwoofers flanking the low booth
       const woofers = [];
@@ -2706,16 +2839,43 @@
       const shoePalette = [0x14161a, 0x15803d, 0x1e3a8a, 0x7f1d1d, 0x27272a];
       const npcs = [];
 
-      for (let i = 0; i < 38; i++) {
-        const r1 = seededRand(i + 17);
-        const r2 = seededRand(i + 137);
-        const r3 = seededRand(i + 257);
-        const r4 = seededRand(i + 377);
-        // Pack dancers organically around main dancefloor & near stage
-        let x = -7.2 + r1 * 14.4;
-        let z = -5.4 + r2 * 10.6;
-        // Keep central beacon walkway slightly open
-        if (Math.hypot(x, z - 0.2) < 1.35) { x += (x >= 0 ? 1.5 : -1.5); }
+      // Keep clear, unobstructed walkways to all 5 presentation modules & entrance
+      function isInReservedWalkway(x, z) {
+        // 1. Main central spine (Entrance -> Dancefloor -> DJ Booth)
+        if (Math.abs(x) < 1.95 && z > -7.8 && z < 10.5) return true;
+        // 2. Cross corridor (Bar <-> Center <-> Right-side TV/Lounge)
+        if (Math.abs(z + 0.2) < 1.65 && x > -12.8 && x < 12.8) return true;
+        // 3. Right-side module corridor connecting Retro TV (z=-3) and VIP Lounge (z=4)
+        if (x > 9.4 && x < 13.4 && z > -4.8 && z < 5.8) return true;
+        // 4. Clear safety radius around every station beacon
+        for (let s = 0; s < STATIONS.length; s++) {
+          if (Math.hypot(x - STATIONS[s].beaconX, z - STATIONS[s].beaconZ) < 2.25) return true;
+        }
+        return false;
+      }
+
+      const placedSpots = [];
+      function tooCloseToOthers(x, z, minDist) {
+        for (let k = 0; k < placedSpots.length; k++) {
+          if (Math.hypot(x - placedSpots[k].x, z - placedSpots[k].z) < minDist) return true;
+        }
+        return false;
+      }
+
+      // Spawn ~96 dense Boiler Room dancers across left/right floor zones while keeping walkways clear
+      let dancerCount = 0;
+      for (let attempt = 0; attempt < 420 && dancerCount < 96; attempt++) {
+        const r1 = seededRand(attempt * 3 + 17);
+        const r2 = seededRand(attempt * 5 + 137);
+        const r3 = seededRand(attempt * 7 + 257);
+        const r4 = seededRand(attempt * 11 + 377);
+        const x = -9.6 + r1 * 19.2;
+        const z = -7.2 + r2 * 15.2;
+        if (isInReservedWalkway(x, z)) continue;
+        if (tooCloseToOthers(x, z, 0.94)) continue;
+
+        placedSpots.push({ x, z });
+        const i = dancerCount++;
         const chOff = i % 4 === 0 ? 1 : (i % 6 === 0 ? 2 : 0);
 
         const rig = createPS2Character({
@@ -2729,45 +2889,63 @@
           hpColor: CHANNELS[chOff].primaryHex,
           hpOnHead: true
         });
+        const baseRot = Math.atan2(-x, -9.5 - z) + (r3 - 0.5) * 0.9;
         rig.group.position.set(x, 0, z);
-        rig.group.rotation.y = Math.PI + (r3 - 0.5) * 1.1;
+        rig.group.rotation.y = baseRot;
         scene.add(rig.group);
 
         npcs.push({
-          rig, role: 'dancer', homeX: x, homeZ: z, x, z, radius: 0.48,
-          phase: r4 * Math.PI * 2, energy: 0.72 + r3 * 0.6, channelOffset: chOff
+          rig, role: 'dancer', homeX: x, homeY: 0, homeZ: z, x, z,
+          baseRot, dodgeX: 0, dodgeZ: 0, radius: 0.44,
+          phase: r4 * Math.PI * 2, energy: 0.68 + r3 * 0.65, channelOffset: chOff
         });
       }
 
+      // Social bar, cocktail, lounge & packed Boiler Room backstage guests behind DJ
       const chillSpots = [
-        { x: -12.1, z: -3.2, rot: -Math.PI / 2, face: 1, shirt: 1, shorts: true },
-        { x: -12.1, z: -0.9, rot: -Math.PI / 2 + 0.25, face: 0, shirt: 0, shorts: false },
-        { x: -12.1, z: 1.4, rot: -Math.PI / 2 - 0.2, face: 3, shirt: 3, shorts: false },
-        { x: -12.1, z: 3.6, rot: -Math.PI / 2 + 0.15, face: 2, shirt: 2, shorts: true },
-        { x: -9.6, z: 8.1, rot: -Math.PI / 2, face: 0, shirt: 1, shorts: false },
-        { x: 9.6, z: 8.1, rot: Math.PI / 2, face: 1, shirt: 2, shorts: true },
-        { x: 12.4, z: 2.8, rot: Math.PI / 2, face: 2, shirt: 1, shorts: true },
-        { x: 12.4, z: 5.2, rot: Math.PI / 2 - 0.3, face: 3, shirt: 0, shorts: false },
-        // Boiler Room backstage/booth guests behind DJ
-        { x: -3.4, z: -11.6, y: 0.28, rot: 0.22, face: 2, shirt: 1, shorts: false, boothGuest: true },
-        { x: -1.4, z: -11.9, y: 0.28, rot: 0.08, face: 3, shirt: 3, shorts: true, boothGuest: true },
-        { x: 1.5, z: -11.9, y: 0.28, rot: -0.10, face: 0, shirt: 2, shorts: false, boothGuest: true },
-        { x: 3.5, z: -11.5, y: 0.28, rot: -0.24, face: 1, shirt: 0, shorts: true, boothGuest: true }
+        // Bar edges (leaving Bar beacon at -11.4, -0.2 completely open)
+        { x: -12.6, z: -4.8, rot: -Math.PI / 2, face: 1, shirt: 1, shorts: true },
+        { x: -12.6, z: -3.4, rot: -Math.PI / 2 + 0.2, face: 0, shirt: 0, shorts: false },
+        { x: -12.6, z: 3.1, rot: -Math.PI / 2 - 0.2, face: 3, shirt: 3, shorts: false },
+        { x: -12.6, z: 4.5, rot: -Math.PI / 2 + 0.15, face: 2, shirt: 2, shorts: true },
+        { x: -12.6, z: 5.8, rot: -Math.PI / 2 - 0.1, face: 1, shirt: 0, shorts: false },
+        // Entrance & back corners
+        { x: -9.6, z: 8.4, rot: -Math.PI / 2, face: 0, shirt: 1, shorts: false },
+        { x: -6.8, z: 9.1, rot: Math.PI, face: 2, shirt: 3, shorts: true },
+        { x: -4.2, z: 9.2, rot: Math.PI - 0.2, face: 3, shirt: 0, shorts: false },
+        { x: 4.3, z: 9.2, rot: Math.PI + 0.2, face: 1, shirt: 2, shorts: true },
+        { x: 7.0, z: 9.0, rot: Math.PI, face: 0, shirt: 1, shorts: false },
+        { x: 9.6, z: 8.4, rot: Math.PI / 2, face: 1, shirt: 2, shorts: true },
+        // Lounge perimeter (keeping VIP beacon open)
+        { x: 14.1, z: 6.4, rot: -Math.PI / 2, face: 2, shirt: 1, shorts: true },
+        { x: 14.1, z: 1.4, rot: -Math.PI / 2 - 0.3, face: 3, shirt: 0, shorts: false },
+        // Packed Boiler Room backstage crowd behind & flanking DJ booth
+        { x: -5.2, z: -11.3, y: 0.28, rot: 0.35, face: 0, shirt: 2, shorts: false, boothGuest: true },
+        { x: -4.1, z: -11.7, y: 0.28, rot: 0.28, face: 1, shirt: 0, shorts: true, boothGuest: true },
+        { x: -3.0, z: -11.4, y: 0.28, rot: 0.20, face: 2, shirt: 1, shorts: false, boothGuest: true },
+        { x: -1.9, z: -12.0, y: 0.28, rot: 0.12, face: 3, shirt: 3, shorts: true, boothGuest: true },
+        { x: -0.9, z: -11.8, y: 0.28, rot: 0.05, face: 0, shirt: 1, shorts: false, boothGuest: true },
+        { x: 0.9, z: -11.8, y: 0.28, rot: -0.05, face: 1, shirt: 3, shorts: true, boothGuest: true },
+        { x: 1.9, z: -12.0, y: 0.28, rot: -0.12, face: 0, shirt: 2, shorts: false, boothGuest: true },
+        { x: 3.0, z: -11.4, y: 0.28, rot: -0.20, face: 2, shirt: 0, shorts: true, boothGuest: true },
+        { x: 4.1, z: -11.7, y: 0.28, rot: -0.28, face: 3, shirt: 1, shorts: false, boothGuest: true },
+        { x: 5.2, z: -11.3, y: 0.28, rot: -0.35, face: 1, shirt: 2, shorts: true, boothGuest: true }
       ];
       chillSpots.forEach((sp, idx) => {
         const rig = createPS2Character({
           faceIdx: sp.face, shirtIdx: sp.shirt, shorts: sp.shorts,
           beanie: idx % 3 === 0, lanyard: idx % 4 === 0,
           shoeColor: idx % 2 === 0 ? 0x15803d : 0x14161a,
-          hpColor: 0x00f0ff, hpOnHead: false
+          hpColor: CHANNELS[idx % CHANNELS.length].primaryHex, hpOnHead: !!sp.boothGuest
         });
         const baseY = sp.y || 0;
         rig.group.position.set(sp.x, baseY, sp.z);
         rig.group.rotation.y = sp.rot;
         scene.add(rig.group);
         npcs.push({
-          rig, role: sp.boothGuest ? 'dancer' : 'chill', homeX: sp.x, homeY: baseY, homeZ: sp.z, x: sp.x, z: sp.z, radius: 0.48,
-          phase: idx * 1.4, energy: sp.boothGuest ? 0.65 : 0.3, channelOffset: idx % 2
+          rig, role: sp.boothGuest ? 'dancer' : 'chill', homeX: sp.x, homeY: baseY, homeZ: sp.z, x: sp.x, z: sp.z,
+          baseRot: sp.rot, dodgeX: 0, dodgeZ: 0, boothGuest: !!sp.boothGuest, radius: 0.44,
+          phase: idx * 1.4, energy: sp.boothGuest ? 0.72 : 0.32, channelOffset: idx % 3
         });
       });
 
@@ -3207,13 +3385,58 @@
           { x: 14.35, y: 1.18, z: -3.0, ry: -Math.PI / 2 }
         ], { color: 0x1e222a });
 
-        // Real DJ5000 Turntable Deck right on the Boiler Room DJ Booth
+        // Real DJ5000 Turntable Deck(s) replacing the procedural setup flush on the DJ Booth
         const dj5000Tex = psxLoader.load('/models/props/dj5000diffuse.png');
-        dj5000Tex.magFilter = THREE.NearestFilter;
-        dj5000Tex.minFilter = THREE.NearestFilter;
-        placeNormalizedFBX('/models/props/dj5000.fbx', 0.42, [
-          { x: 0, y: 1.41, z: -9.45, ry: 0 }
-        ], { color: 0xffffff, map: dj5000Tex });
+        dj5000Tex.magFilter = THREE.LinearFilter;
+        dj5000Tex.minFilter = THREE.LinearFilter;
+        fbxLoader.load('/models/props/dj5000.fbx', function (obj) {
+          obj.traverse(function (ch) {
+            if (ch.isMesh) {
+              ch.material = new THREE.MeshPhongMaterial({
+                map: dj5000Tex,
+                color: 0xffffff,
+                flatShading: false,
+                shininess: 28
+              });
+            }
+          });
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+
+          const horizMax = Math.max(0.001, size.x, size.z);
+          const horizMin = Math.max(0.001, Math.min(size.x, size.z));
+          const aspect = horizMax / horizMin;
+          // Orient widest side along X (across the DJ booth)
+          const rotY = (size.z > size.x) ? Math.PI / 2 : 0;
+
+          if (aspect >= 1.45) {
+            // Wide dual-deck DJ console: span prominently across the DJ booth desk
+            const s = 2.75 / horizMax;
+            const wrap = new THREE.Group();
+            obj.scale.set(s, s, s);
+            obj.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+            wrap.add(obj);
+            wrap.rotation.y = rotY;
+            wrap.position.set(0.12, 1.40, -9.45);
+            scene.add(wrap);
+          } else {
+            // Single turntable unit: mount a full-size matched pair side-by-side on the DJ booth
+            const s = 1.28 / horizMax;
+            [-0.78, 0.92].forEach(function (dx) {
+              const clone = obj.clone(true);
+              const wrap = new THREE.Group();
+              clone.scale.set(s, s, s);
+              clone.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+              wrap.add(clone);
+              wrap.rotation.y = rotY;
+              wrap.position.set(dx, 1.40, -9.45);
+              scene.add(wrap);
+            });
+          }
+        }, undefined, function () {});
       }
 
       // Dust Motes
@@ -3883,7 +4106,7 @@
           state.beatPulse = 1.0;
           state.beatCount++;
           if (Math.random() < 0.35) {
-            const dancer = npcs[Math.floor(Math.random() * 38)];
+            const dancer = npcs[Math.floor(Math.random() * npcs.length)];
             const pool = ['🔥', '🤩', '🔥', '😂', '⚡'];
             spawnReaction(pool[Math.floor(Math.random() * pool.length)], dancer.x, dancer.z);
           }
@@ -4000,7 +4223,7 @@
         const wScale = 1 + state.beatPulse * 0.16 * intensity;
         woofers.forEach((w) => { w.scale.set(wScale, 1, wScale); });
 
-        // Animate 46 Crowd NPCs
+        // Animate Crowd NPCs + Dynamic Crowd Parting (step aside smoothly when player walks near)
         for (let i = 0; i < npcs.length; i++) {
           const n = npcs[i];
           const nb = n.rig.bones;
@@ -4008,8 +4231,29 @@
           const swayX = Math.sin(tBeat) * 0.16 * n.energy * intensity;
           const bounceY = n.role === 'dancer' ? Math.max(0, Math.sin(tBeat * 2)) * 0.09 * n.energy * intensity : 0;
 
-          n.x = n.homeX + swayX;
-          n.z = n.homeZ;
+          // Smooth step-aside logic so the crowd parts naturally when you walk through
+          if (!n.boothGuest) {
+            const dx = (n.homeX + n.dodgeX) - player.x;
+            const dz = (n.homeZ + n.dodgeZ) - player.z;
+            const dist = Math.hypot(dx, dz);
+            const avoidRadius = 2.35;
+            if (dist < avoidRadius) {
+              const safeDist = Math.max(0.08, dist);
+              const pushAmt = Math.min(1.85, (avoidRadius - dist) * 1.12);
+              const targetDodgeX = Math.max(-1.85, Math.min(1.85, (dx / safeDist) * pushAmt));
+              const targetDodgeZ = Math.max(-1.85, Math.min(1.85, (dz / safeDist) * pushAmt));
+              const easeOut = Math.min(1, dt * 6.8);
+              n.dodgeX += (targetDodgeX - n.dodgeX) * easeOut;
+              n.dodgeZ += (targetDodgeZ - n.dodgeZ) * easeOut;
+            } else {
+              const easeBack = Math.min(1, dt * 2.2);
+              n.dodgeX += (0 - n.dodgeX) * easeBack;
+              n.dodgeZ += (0 - n.dodgeZ) * easeBack;
+            }
+          }
+
+          n.x = Math.max(-15.5, Math.min(15.5, n.homeX + swayX + (n.dodgeX || 0)));
+          n.z = Math.max(-12.2, Math.min(10.6, n.homeZ + (n.dodgeZ || 0)));
           n.rig.group.position.set(n.x, n.homeY || 0, n.z);
           nb.root.position.y = (n.rig.restRootY || 0.90) + bounceY;
 
