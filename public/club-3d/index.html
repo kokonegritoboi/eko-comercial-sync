@@ -3440,95 +3440,107 @@
       }
 
       // ==========================================
-      // MATERIAL POP — DIE-CUT CARDBOARD STANDEES (HALF CHARACTER HEIGHT = 0.91m)
+      // MATERIAL POP — CARDBOARD COUNTERTOP STANDEE ON BAR (0.91m = HALF CHARACTER HEIGHT)
       // ==========================================
-      (function mountPopStandees() {
-        const standeeH = 0.91; // Exactamente la mitad de TH (1.82m)
-        const standeeAspect = 745 / 1024;
-        const standeeW = standeeH * standeeAspect;
+      (function mountPopStandeeOnBar() {
+        const boardH = 0.91; // Mitad de los personajes (1.82m)
+        const border = 0.036; // Borde visible de cartón alrededor de la foto
+        const photoH = boardH - border * 2;
+        const photoAspect = 745 / 1024;
+        const photoW = photoH * photoAspect;
+        const boardW = photoW + border * 2;
+        const boardThick = 0.022;
+
+        // Procedural corrugated kraft cardboard texture for the border, edges, back & easel
+        const kc = document.createElement('canvas');
+        kc.width = 256;
+        kc.height = 256;
+        const kctx = kc.getContext('2d');
+        kctx.fillStyle = '#c59b6d';
+        kctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 4) {
+          kctx.fillStyle = (y % 8 === 0) ? 'rgba(92, 60, 28, 0.14)' : 'rgba(255, 236, 210, 0.08)';
+          kctx.fillRect(0, y, 256, 2);
+        }
+        // Subtle darker outer cardboard rim for crisp edge definition
+        kctx.strokeStyle = 'rgba(72, 46, 20, 0.45)';
+        kctx.lineWidth = 6;
+        kctx.strokeRect(3, 3, 250, 250);
+        const kraftTex = new THREE.CanvasTexture(kc);
+        kraftTex.wrapS = THREE.RepeatWrapping;
+        kraftTex.wrapT = THREE.RepeatWrapping;
+        kraftTex.needsUpdate = true;
+
+        const kraftMat = new THREE.MeshStandardMaterial({
+          map: kraftTex,
+          color: 0xd4aa7d,
+          roughness: 0.92,
+          metalness: 0.0
+        });
 
         const popImg = new Image();
         popImg.crossOrigin = 'anonymous';
         popImg.onload = function () {
-          // Front high-res artwork texture
           const frontTex = new THREE.Texture(popImg);
           frontTex.magFilter = THREE.LinearFilter;
           frontTex.minFilter = THREE.LinearMipmapLinearFilter;
           frontTex.needsUpdate = true;
 
-          // Generate matching kraft-cardboard silhouette texture for the back & thickness edges
-          const kc = document.createElement('canvas');
-          kc.width = 256;
-          kc.height = Math.round(256 / standeeAspect);
-          const kctx = kc.getContext('2d');
-          kctx.drawImage(popImg, 0, 0, kc.width, kc.height);
-          kctx.globalCompositeOperation = 'source-in';
-          kctx.fillStyle = '#b48b5c';
-          kctx.fillRect(0, 0, kc.width, kc.height);
-          // Subtle corrugated cardboard grain lines
-          kctx.fillStyle = 'rgba(72, 48, 22, 0.16)';
-          for (let y = 0; y < kc.height; y += 5) {
-            kctx.fillRect(0, y, kc.width, 2);
-          }
-          const kraftTex = new THREE.CanvasTexture(kc);
-          kraftTex.needsUpdate = true;
-
           const frontMat = new THREE.MeshStandardMaterial({
             map: frontTex,
-            alphaTest: 0.42,
-            roughness: 0.58,
+            transparent: true,
+            alphaTest: 0.25,
+            roughness: 0.52,
             metalness: 0.04,
             emissive: new THREE.Color(0xffffff),
             emissiveMap: frontTex,
-            emissiveIntensity: 0.22
-          });
-          const kraftCutoutMat = new THREE.MeshStandardMaterial({
-            map: kraftTex,
-            alphaTest: 0.42,
-            roughness: 0.92,
-            metalness: 0.0,
-            side: THREE.DoubleSide
-          });
-          const easelMat = new THREE.MeshStandardMaterial({
-            color: 0xa77d4e,
-            roughness: 0.95,
-            metalness: 0.0
+            emissiveIntensity: 0.24,
+            polygonOffset: true,
+            polygonOffsetFactor: -1
           });
 
-          function createStandee(x, z, rotY) {
-            const g = new THREE.Group();
-            const planeGeo = new THREE.PlaneGeometry(standeeW, standeeH);
+          const g = new THREE.Group();
 
-            // Front printed cardboard face
-            const front = new THREE.Mesh(planeGeo, frontMat);
-            front.position.set(0, standeeH * 0.5, 0.012);
-            g.add(front);
+          // Solid kraft cardboard board with visible border around the photo
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(boardW, boardH, boardThick),
+            kraftMat
+          );
+          board.position.set(0, boardH * 0.5, 0);
+          g.add(board);
 
-            // Cardboard thickness layers + kraft back silhouette
-            [0.004, -0.004, -0.012].forEach(function (dz) {
-              const layer = new THREE.Mesh(planeGeo, kraftCutoutMat);
-              layer.position.set(0, standeeH * 0.5, dz);
-              g.add(layer);
-            });
+          // Crisp photo mounted strictly in front of the cardboard face (zero clipping)
+          const photoPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(photoW, photoH),
+            frontMat
+          );
+          photoPlane.position.set(0, boardH * 0.5, boardThick * 0.5 + 0.003);
+          g.add(photoPlane);
 
-            // Fold-out triangular cardboard easel prop in the back
-            const easelSpine = new THREE.Mesh(new THREE.BoxGeometry(0.018, standeeH * 0.72, 0.26), easelMat);
-            easelSpine.position.set(0, standeeH * 0.35, -0.14);
-            easelSpine.rotation.x = 0.22;
-            g.add(easelSpine);
+          // Cardboard rear easel prop strictly BEHIND the back face (z <= -boardThick/2)
+          const easelH = boardH * 0.64;
+          const easelD = 0.016;
+          const easelW = 0.14;
+          const easel = new THREE.Mesh(
+            new THREE.BoxGeometry(easelW, easelH, easelD),
+            kraftMat
+          );
+          // Lean top forward against back of board, bottom flared backward on counter (never crosses z = -0.011)
+          easel.rotation.x = 0.34;
+          easel.position.set(0, easelH * 0.47, -(boardThick * 0.5 + 0.125));
+          g.add(easel);
 
-            const easelFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.014, 0.30), easelMat);
-            easelFoot.position.set(0, 0.008, -0.15);
-            g.add(easelFoot);
+          const easelFoot = new THREE.Mesh(
+            new THREE.BoxGeometry(easelW + 0.08, 0.012, 0.22),
+            kraftMat
+          );
+          easelFoot.position.set(0, 0.006, -(boardThick * 0.5 + 0.125));
+          g.add(easelFoot);
 
-            g.position.set(x, 0, z);
-            g.rotation.y = rotY;
-            scene.add(g);
-          }
-
-          // Hero POP standee right by the main club entrance walkway + second POP standee next to the Bar
-          createStandee(2.25, 5.4, -0.36);
-          createStandee(-11.8, 2.05, Math.PI / 2 - 0.28);
+          // Mount flush on top of the Bar Counter (y = 1.28), facing out toward the dancefloor (+X)
+          g.position.set(-13.72, 1.28, 0.12);
+          g.rotation.y = Math.PI / 2;
+          scene.add(g);
         };
         popImg.src = '/media/pop_standee.png';
       })();
