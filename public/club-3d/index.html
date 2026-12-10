@@ -3439,6 +3439,100 @@
         }, undefined, function () {});
       }
 
+      // ==========================================
+      // MATERIAL POP — DIE-CUT CARDBOARD STANDEES (HALF CHARACTER HEIGHT = 0.91m)
+      // ==========================================
+      (function mountPopStandees() {
+        const standeeH = 0.91; // Exactamente la mitad de TH (1.82m)
+        const standeeAspect = 745 / 1024;
+        const standeeW = standeeH * standeeAspect;
+
+        const popImg = new Image();
+        popImg.crossOrigin = 'anonymous';
+        popImg.onload = function () {
+          // Front high-res artwork texture
+          const frontTex = new THREE.Texture(popImg);
+          frontTex.magFilter = THREE.LinearFilter;
+          frontTex.minFilter = THREE.LinearMipmapLinearFilter;
+          frontTex.needsUpdate = true;
+
+          // Generate matching kraft-cardboard silhouette texture for the back & thickness edges
+          const kc = document.createElement('canvas');
+          kc.width = 256;
+          kc.height = Math.round(256 / standeeAspect);
+          const kctx = kc.getContext('2d');
+          kctx.drawImage(popImg, 0, 0, kc.width, kc.height);
+          kctx.globalCompositeOperation = 'source-in';
+          kctx.fillStyle = '#b48b5c';
+          kctx.fillRect(0, 0, kc.width, kc.height);
+          // Subtle corrugated cardboard grain lines
+          kctx.fillStyle = 'rgba(72, 48, 22, 0.16)';
+          for (let y = 0; y < kc.height; y += 5) {
+            kctx.fillRect(0, y, kc.width, 2);
+          }
+          const kraftTex = new THREE.CanvasTexture(kc);
+          kraftTex.needsUpdate = true;
+
+          const frontMat = new THREE.MeshStandardMaterial({
+            map: frontTex,
+            alphaTest: 0.42,
+            roughness: 0.58,
+            metalness: 0.04,
+            emissive: new THREE.Color(0xffffff),
+            emissiveMap: frontTex,
+            emissiveIntensity: 0.22
+          });
+          const kraftCutoutMat = new THREE.MeshStandardMaterial({
+            map: kraftTex,
+            alphaTest: 0.42,
+            roughness: 0.92,
+            metalness: 0.0,
+            side: THREE.DoubleSide
+          });
+          const easelMat = new THREE.MeshStandardMaterial({
+            color: 0xa77d4e,
+            roughness: 0.95,
+            metalness: 0.0
+          });
+
+          function createStandee(x, z, rotY) {
+            const g = new THREE.Group();
+            const planeGeo = new THREE.PlaneGeometry(standeeW, standeeH);
+
+            // Front printed cardboard face
+            const front = new THREE.Mesh(planeGeo, frontMat);
+            front.position.set(0, standeeH * 0.5, 0.012);
+            g.add(front);
+
+            // Cardboard thickness layers + kraft back silhouette
+            [0.004, -0.004, -0.012].forEach(function (dz) {
+              const layer = new THREE.Mesh(planeGeo, kraftCutoutMat);
+              layer.position.set(0, standeeH * 0.5, dz);
+              g.add(layer);
+            });
+
+            // Fold-out triangular cardboard easel prop in the back
+            const easelSpine = new THREE.Mesh(new THREE.BoxGeometry(0.018, standeeH * 0.72, 0.26), easelMat);
+            easelSpine.position.set(0, standeeH * 0.35, -0.14);
+            easelSpine.rotation.x = 0.22;
+            g.add(easelSpine);
+
+            const easelFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.014, 0.30), easelMat);
+            easelFoot.position.set(0, 0.008, -0.15);
+            g.add(easelFoot);
+
+            g.position.set(x, 0, z);
+            g.rotation.y = rotY;
+            scene.add(g);
+          }
+
+          // Hero POP standee right by the main club entrance walkway + second POP standee next to the Bar
+          createStandee(2.25, 5.4, -0.36);
+          createStandee(-11.8, 2.05, Math.PI / 2 - 0.28);
+        };
+        popImg.src = '/media/pop_standee.png';
+      })();
+
       // Dust Motes
       const moteCount = 140;
       const motePos = new Float32Array(moteCount * 3);
