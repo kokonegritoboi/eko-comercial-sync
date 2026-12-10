@@ -3440,41 +3440,42 @@
       }
 
       // ==========================================
-      // MATERIAL POP — CARDBOARD COUNTERTOP STANDEE ON BAR (0.91m = HALF CHARACTER HEIGHT)
+      // MATERIAL POP — DIE-CUT SILHOUETTE CARDBOARD STANDEE ON BAR (0.91m = HALF CHARACTER HEIGHT)
       // ==========================================
       (function mountPopStandeeOnBar() {
-        const boardH = 0.91; // Mitad de los personajes (1.82m)
-        const border = 0.036; // Borde visible de cartón alrededor de la foto
-        const photoH = boardH - border * 2;
-        const photoAspect = 745 / 1024;
-        const photoW = photoH * photoAspect;
-        const boardW = photoW + border * 2;
+        const standeeH = 0.91; // Exactamente la mitad de los personajes (1.82m)
         const boardThick = 0.022;
+        const dieCutPts = [[-0.0943, 0.9981], [-0.1287, 0.9814], [-0.2133, 0.8569], [-0.2086, 0.7426], [-0.1612, 0.5725], [-0.2375, 0.5511], [-0.2635, 0.527], [-0.323, 0.3541], [-0.309, 0.2361], [-0.2133, 0.1608], [-0.27, 0.0874], [-0.2728, 0.0065], [-0.1083, 0.0037], [-0.0841, 0.039], [-0.02, 0.0697], [-0.0153, 0.1571], [0.0042, 0.1757], [0.1306, 0.0], [0.2783, 0.0], [0.2867, 0.0883], [0.2737, 0.1515], [0.2477, 0.1822], [0.2486, 0.2807], [0.2254, 0.2909], [0.2226, 0.4043], [0.3239, 0.4405], [0.3332, 0.553], [0.3155, 0.631], [0.2821, 0.6738], [0.2625, 0.7379], [0.2226, 0.7481], [0.2151, 0.8857], [0.1733, 0.9154], [0.1343, 0.9749], [0.0869, 1.0]];
+        const photoW = standeeH * 0.6924;
+        const photoH = standeeH * 0.9517;
+        const photoBottomY = standeeH * 0.0316;
 
-        // Procedural corrugated kraft cardboard texture for the border, edges, back & easel
+        // Procedural corrugated kraft cardboard texture for the die-cut rim, edges, back & easel
         const kc = document.createElement('canvas');
         kc.width = 256;
         kc.height = 256;
         const kctx = kc.getContext('2d');
-        kctx.fillStyle = '#c59b6d';
+        kctx.fillStyle = '#c89e70';
         kctx.fillRect(0, 0, 256, 256);
         for (let y = 0; y < 256; y += 4) {
           kctx.fillStyle = (y % 8 === 0) ? 'rgba(92, 60, 28, 0.14)' : 'rgba(255, 236, 210, 0.08)';
           kctx.fillRect(0, y, 256, 2);
         }
-        // Subtle darker outer cardboard rim for crisp edge definition
-        kctx.strokeStyle = 'rgba(72, 46, 20, 0.45)';
-        kctx.lineWidth = 6;
-        kctx.strokeRect(3, 3, 250, 250);
         const kraftTex = new THREE.CanvasTexture(kc);
         kraftTex.wrapS = THREE.RepeatWrapping;
         kraftTex.wrapT = THREE.RepeatWrapping;
+        kraftTex.repeat.set(2.5, 2.5);
         kraftTex.needsUpdate = true;
 
-        const kraftMat = new THREE.MeshStandardMaterial({
+        const kraftFaceMat = new THREE.MeshStandardMaterial({
           map: kraftTex,
-          color: 0xd4aa7d,
-          roughness: 0.92,
+          color: 0xd6ad80,
+          roughness: 0.90,
+          metalness: 0.0
+        });
+        const kraftEdgeMat = new THREE.MeshStandardMaterial({
+          color: 0x9c7246,
+          roughness: 0.96,
           metalness: 0.0
         });
 
@@ -3489,8 +3490,8 @@
           const frontMat = new THREE.MeshStandardMaterial({
             map: frontTex,
             transparent: true,
-            alphaTest: 0.25,
-            roughness: 0.52,
+            alphaTest: 0.35,
+            roughness: 0.50,
             metalness: 0.04,
             emissive: new THREE.Color(0xffffff),
             emissiveMap: frontTex,
@@ -3501,43 +3502,52 @@
 
           const g = new THREE.Group();
 
-          // Solid kraft cardboard board with visible border around the photo
-          const board = new THREE.Mesh(
-            new THREE.BoxGeometry(boardW, boardH, boardThick),
-            kraftMat
-          );
-          board.position.set(0, boardH * 0.5, 0);
-          g.add(board);
+          // True 3D Extruded Die-Cut Silhouette Cardboard (follows photo shape + visible kraft border!)
+          const shape = new THREE.Shape();
+          for (let i = 0; i < dieCutPts.length; i++) {
+            const px = dieCutPts[i][0] * standeeH;
+            const py = dieCutPts[i][1] * standeeH;
+            if (i === 0) shape.moveTo(px, py);
+            else shape.lineTo(px, py);
+          }
+          shape.closePath();
 
-          // Crisp photo mounted strictly in front of the cardboard face (zero clipping)
+          const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+            depth: boardThick,
+            bevelEnabled: false,
+            curveSegments: 2
+          });
+          // Center extrusion around z=0 so back face is at -boardThick/2 and front face is at +boardThick/2
+          extrudeGeo.translate(0, 0, -boardThick * 0.5);
+          const dieCutBoard = new THREE.Mesh(extrudeGeo, [kraftFaceMat, kraftEdgeMat]);
+          g.add(dieCutBoard);
+
+          // Crisp photo mounted strictly in front of the die-cut cardboard face (zero clipping)
           const photoPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(photoW, photoH),
             frontMat
           );
-          photoPlane.position.set(0, boardH * 0.5, boardThick * 0.5 + 0.003);
+          photoPlane.position.set(0, photoBottomY + photoH * 0.5, boardThick * 0.5 + 0.003);
           g.add(photoPlane);
 
-          // Cardboard rear easel prop strictly BEHIND the back face (z <= -boardThick/2)
-          const easelH = boardH * 0.64;
-          const easelD = 0.016;
-          const easelW = 0.14;
+          // Rear cardboard easel prop strictly behind z = -boardThick/2 (never touches front photo)
+          const easelH = standeeH * 0.62;
           const easel = new THREE.Mesh(
-            new THREE.BoxGeometry(easelW, easelH, easelD),
-            kraftMat
+            new THREE.BoxGeometry(0.13, easelH, 0.014),
+            kraftFaceMat
           );
-          // Lean top forward against back of board, bottom flared backward on counter (never crosses z = -0.011)
           easel.rotation.x = 0.34;
           easel.position.set(0, easelH * 0.47, -(boardThick * 0.5 + 0.125));
           g.add(easel);
 
           const easelFoot = new THREE.Mesh(
-            new THREE.BoxGeometry(easelW + 0.08, 0.012, 0.22),
-            kraftMat
+            new THREE.BoxGeometry(0.21, 0.012, 0.22),
+            kraftFaceMat
           );
           easelFoot.position.set(0, 0.006, -(boardThick * 0.5 + 0.125));
           g.add(easelFoot);
 
-          // Mount flush on top of the Bar Counter (y = 1.28), facing out toward the dancefloor (+X)
+          // Flush on top of the Bar Counter (y = 1.28), facing out toward the dancefloor (+X)
           g.position.set(-13.72, 1.28, 0.12);
           g.rotation.y = Math.PI / 2;
           scene.add(g);
